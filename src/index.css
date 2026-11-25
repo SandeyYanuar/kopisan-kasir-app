@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+
+/*
+ * Palet aplikasi: latar #efe2cf, tulisan #4a2c1d, tombol #e0a526.
+ * Kelas warna "stone" Tailwind diganti dengan turunan cokelat dari palet itu, sehingga semua
+ * layar ikut berganti tanpa mengubah kelasnya satu per satu.
+ */
+@theme {
+  --color-stone-50: #f8f1e5;
+  --color-stone-100: #efe2cf;
+  --color-stone-200: #e3d2b9;
+  --color-stone-300: #cdb898;
+  --color-stone-400: #a98f74;
+  --color-stone-500: #80604e;
+  --color-stone-600: #6b4a39;
+  --color-stone-700: #5a3a29;
+  --color-stone-800: #4f3021;
+  --color-stone-900: #4a2c1d;
+}
+
+/* Warna tombol. Toko yang mengatur warna utamanya sendiri menggantikan nilai ini saat datanya dimuat. */
+:root {
+  --warna-utama: #e0a526;
+  --warna-utama-teks: #4a2c1d;
+}
+
+@theme inline {
+  --color-utama: var(--warna-utama);
+  --color-utama-teks: var(--warna-utama-teks);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  background: #efe2cf;
+}
+
+body {
+  @apply text-stone-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Tampilan kaca. Latar: foto kedai kopi (dinding bata, lampu hangat) yang diam di tempat saat layar
+ * digulir, tampil jernih. Semua permukaan putih (kelas bg-white) menjadi kaca tembus pandang dari satu
+ * tempat ini, sehingga kelas di tiap layar tidak perlu diubah.
+ * Ditulis di luar lapisan Tailwind supaya mengalahkan kelas warnanya.
+ *
+ * Foto: "Empty coffee shop interior with wooden table and water skis", Drew Coffman, lisensi CC0
+ * (bebas dipakai tanpa mencantumkan nama), dari Wikimedia Commons. Berkasnya public/latar-kedai.jpg.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #6b4a39 url('/latar-kedai.jpg') center / cover no-repeat;
+}
+
+/*
+ * Panel kaca (kelas "kaca"): fotonya tampil jernih, dan tulisan yang tadinya berdiri langsung di
+ * latar kini berdiri di atas satu panel buram berwarna krem. Panelnya digambar oleh ::before, bukan
+ * oleh elemennya sendiri: backdrop-filter pada elemen akan mengurung lembar (position: fixed) yang
+ * dibuka dari dalamnya, sehingga lembar tidak lagi menutup seluruh layar.
+ * "kaca" menaruh tepi panel sedikit di dalam elemen; "kaca kaca-lapang" melebarkannya ke luar,
+ * untuk isi yang berdiri sendiri di tengah layar.
+ */
+.kaca {
+  position: relative;
+  --kaca-tepi: 0.5rem;
+}
+.kaca-lapang {
+  --kaca-tepi: -1.75rem;
+}
+/*
+ * Bilah atas: kaca gelap yang memburamkan foto di baliknya, dengan tulisan krem. Warna utama toko
+ * tidak lagi mengisi bilah; ia tampil di tab layar yang sedang dibuka dan di tombol-tombol.
+ * Bilah tidak pernah berisi lembar, jadi backdrop-filter aman dipasang langsung di elemennya.
+ */
+.bilah-kaca {
+  color: #f8f1e5;
+  background: rgb(38 22 14 / 0.86);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.16);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bilah-kaca {
+    background: rgb(38 22 14 / 0.46);
+    -webkit-backdrop-filter: blur(22px) saturate(1.3);
+    backdrop-filter: blur(22px) saturate(1.3);
+  }
+}
+
+/* Untuk judul atau keterangan pendek: panelnya pas seukuran elemennya. */
+.kaca-rapat {
+  --kaca-tepi: 0rem;
+}
+.kaca.kaca-rapat::before {
+  border-radius: 0.875rem;
+}
+.kaca::before,
+section.bg-white::before,
+div.bg-white::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+.kaca::before {
+  inset: var(--kaca-tepi);
+  border-radius: 1.5rem;
+  background: rgb(239 226 207 / 0.9);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 24px 48px -24px rgb(0 0 0 / 0.55);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kaca::before {
+    background: rgb(239 226 207 / 0.74);
+  }
+}
+/* Panel putih yang besar (keranjang, kartu ringkasan, bagian pengaturan) ikut buram di baliknya. */
+section.bg-white,
+div.bg-white {
+  position: relative;
+}
+[role='dialog'] .kaca::before,
+[role='dialog'] .bg-white::before {
+  display: none;
+}
+
+/* Isian, tombol geser, dan struk tetap putih penuh: harus terbaca jelas dan struk bisa dicetak. */
+.bg-white:not(input, textarea, select, span, [aria-label='Struk']) {
+  background-color: rgb(255 255 255 / 0.8);
+  background-image: linear-gradient(140deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 55%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 10px 24px -14px rgb(74 44 29 / 0.3);
+}
+
+.bg-stone-100 {
+  background-color: rgb(74 44 29 / 0.07);
+}
+
+/*
+ * Lembar yang muncul di atas layar (pop-up) tidak memakai kaca: latarnya padat seperti semula,
+ * begitu juga tombol putih di dalamnya. Kartu di luar lembar tembus pandang tanpa backdrop-filter,
+ * supaya gulir lancar di tablet murah dan lembar yang dibuka dari dalam kartu tetap menutup layar.
+ */
+[role='dialog'] .bg-white:not(input, textarea, select, span, [aria-label='Struk']) {
+  background-color: #fff;
+  background-image: none;
+  box-shadow: 0 1px 2px rgb(74 44 29 / 0.12);
+}
+
+[role='dialog'] .bg-stone-100 {
+  background-color: #efe2cf;
+}
+
+/* Pengguna yang meminta transparansi dikurangi mendapat permukaan padat seperti semula. */
+@media (prefers-reduced-transparency: reduce) {
+  body::before {
+    display: none;
+  }
+  .kaca::before,
+  .bg-white::before {
+    display: none;
+  }
+  .bilah-kaca {
+    background: #4a2c1d;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .bg-white:not(input, textarea, select, span, [aria-label='Struk']) {
+    background-color: #fff;
+    background-image: none;
+  }
+}
+
+/*
+ * Panah dropdown bawaan browser menempel di garis kanan. Diganti panah sendiri yang diberi
+ * jarak dari tepi. Sengaja ditulis di luar lapisan Tailwind supaya mengalahkan kelas padding.
+ */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1.125rem;
+  padding-right: 2.75rem;
+}
