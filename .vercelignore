@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules
+test-results
+situs
+tests
+docs
+supabase
+.agents
+.claude
+.mcp.json
