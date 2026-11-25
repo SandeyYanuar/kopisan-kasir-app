@@ -1,0 +1,363 @@
+/*
+ * Pembukaan halaman masuk: barista berjalan masuk, menjemput formulir di tepi kanan,
+ * menariknya ke tengah, lalu bersandar. Tahapnya diatur lewat atribut data-tahap:
+ *   awal -> masuk -> jemput -> pegang -> siap -> tarik -> sandar
+ *
+ * Semua perpindahan posisi memakai transisi dari satu tahap ke tahap berikutnya. Jangan
+ * mencampurnya dengan animasi keyframe: peralihan dari animasi ke transisi membuat barista
+ * melompat ke tujuan lalu melangkah di tempat.
+ * Di layar sempit dan pada perangkat yang meminta gerakan dikurangi, halaman langsung
+ * berada di tahap "sandar" (lihat HalamanMasuk.tsx).
+ */
+
+.masuk {
+  /*
+   * Jarak geser formulir dari tengah sampai tepi kirinya tepat di tepi kanan layar (lebar formulir
+   * 28rem). Formulir menunggu di luar layar dan baru terlihat saat ditarik masuk.
+   */
+  /* Kartu kaca di belakang formulir menjorok keluar sejauh --tepi, jadi parkirnya ikut digeser. */
+  --tepi: 1.25rem;
+  --parkir: calc(50vw + 14rem + var(--tepi) - var(--geser));
+  /* Seberapa jauh formulir digeser ke kanan dari tengah layar; hanya dipakai di tablet tegak. */
+  --geser: 0rem;
+  /* Tarikan: berat di awal, mengalir di tengah, mendarat pelan. */
+  --kurva-tarik: cubic-bezier(0.5, 0, 0.2, 1);
+  /* Jarak barista dari posisi bersandar saat menjangkau, dan saat sudah memasang kuda-kuda. */
+  --jangkau: 0rem;
+  --kuda: 4.3rem;
+  overflow: hidden;
+}
+
+/* --- Formulir ------------------------------------------------------------ */
+
+.masuk-form {
+  will-change: transform;
+}
+
+/*
+ * Kartu kaca di belakang formulir. Dibuat dari ::before supaya ukuran dan letak formulir, yang
+ * menjadi patokan gerakan barista, tidak berubah. Latar halaman ini foto kedai yang jernih.
+ */
+.masuk-form::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem calc(-1 * var(--tepi));
+  z-index: -1;
+  border-radius: 1.75rem;
+  background: rgb(248 241 229 / 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 30px 60px -24px rgb(0 0 0 / 0.6);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .masuk-form::before {
+    background: #f8f1e5;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.masuk[data-tahap='awal'] .masuk-form,
+.masuk[data-tahap='masuk'] .masuk-form,
+.masuk[data-tahap='jemput'] .masuk-form,
+.masuk[data-tahap='pegang'] .masuk-form,
+.masuk[data-tahap='siap'] .masuk-form {
+  transform: translateX(var(--parkir));
+}
+.masuk[data-tahap='tarik'] .masuk-form {
+  transform: translateX(0);
+  transition: transform 1.5s var(--kurva-tarik);
+}
+
+/* --- Barista: posisi ----------------------------------------------------- */
+
+.maskot {
+  position: absolute;
+  /* Berdiri di kiri formulir dan di depannya, sehingga hanya tangannya yang menumpang di tepi formulir. */
+  right: calc(100% + 1.5rem);
+  bottom: 0.25rem;
+  z-index: 1;
+  width: 9.5rem;
+  pointer-events: none;
+  will-change: transform;
+}
+.masuk[data-tahap='awal'] .maskot {
+  transform: translateX(-60vw);
+}
+.masuk[data-tahap='masuk'] .maskot {
+  transform: translateX(0);
+  transition: transform 1.3s linear;
+}
+.masuk[data-tahap='jemput'] .maskot {
+  /*
+   * Berjalan dengan kecepatan tetap sampai sejangkauan tangan dari formulir. Kecepatannya tidak
+   * boleh melambat: ayunan kaki tetap secepat biasa, sehingga badan yang melambat terlihat
+   * seperti berjalan di tempat.
+   */
+  transform: translateX(calc(var(--parkir) + var(--jangkau)));
+  transition: transform 1.35s linear;
+}
+.masuk[data-tahap='pegang'] .maskot {
+  transform: translateX(calc(var(--parkir) + var(--jangkau)));
+}
+.masuk[data-tahap='siap'] .maskot {
+  /* Kaki maju selangkah sementara badan condong ke belakang; tangan tetap di tepi formulir. */
+  transform: translateX(calc(var(--parkir) + var(--kuda)));
+  transition: transform 0.38s ease-in-out;
+}
+.masuk[data-tahap='tarik'] .maskot {
+  transform: translateX(var(--kuda));
+  transition: transform 1.5s var(--kurva-tarik);
+}
+.masuk[data-tahap='sandar'] .maskot {
+  /* Bergeser sedikit menjauh supaya tangan yang bersandar hanya menumpang di tepi formulir. */
+  transform: translateX(-1rem);
+  transition: transform 0.4s ease-out;
+}
+
+/* --- Barista: dua gambar -------------------------------------------------
+ * Saat berjalan dan menarik ia tampak dari samping; setelah formulir sampai di tengah
+ * ia berbalik menghadap depan lalu bersandar. Kedua gambar bertumpuk di tempat yang sama.
+ */
+
+.maskot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.maskot .depan {
+  /* Gambar depan sedikit lebih tinggi daripada gambar samping; kakinya disejajarkan di bawah. */
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+.maskot .sisi,
+.maskot .depan {
+  transform-origin: 50% 100%;
+  transition: opacity 0.18s linear, transform 0.36s ease-out;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan {
+  opacity: 0;
+  transform: scaleX(0.25);
+}
+.masuk[data-tahap='sandar'] .maskot .sisi {
+  opacity: 0;
+  transform: scaleX(0.25);
+}
+.masuk[data-tahap='sandar'] .maskot .depan {
+  transition-delay: 0.12s;
+}
+
+.maskot .bagian {
+  transform-box: view-box;
+  transition: rotate 0.35s ease-out, translate 0.35s ease-out;
+}
+
+/* --- Tampak samping: berjalan dan menarik -------------------------------- */
+
+.maskot .sisi .badan {
+  transform-origin: 70px 290px;
+}
+.maskot .sisi .lengan-depan {
+  transform-origin: 72px 100px;
+}
+.maskot .sisi .lengan-belakang {
+  transform-origin: 66px 100px;
+}
+.maskot .sisi .kaki-depan {
+  transform-origin: 76px 176px;
+}
+.maskot .sisi .kaki-belakang {
+  transform-origin: 64px 176px;
+}
+
+.masuk[data-tahap='masuk'] .maskot .sisi .kaki-depan,
+.masuk[data-tahap='jemput'] .maskot .sisi .kaki-depan,
+.masuk[data-tahap='masuk'] .maskot .sisi .lengan-belakang,
+.masuk[data-tahap='jemput'] .maskot .sisi .lengan-belakang {
+  animation: ayun 0.6235s ease-in-out infinite;
+}
+.masuk[data-tahap='masuk'] .maskot .sisi .kaki-belakang,
+.masuk[data-tahap='jemput'] .maskot .sisi .kaki-belakang,
+.masuk[data-tahap='masuk'] .maskot .sisi .lengan-depan,
+.masuk[data-tahap='jemput'] .maskot .sisi .lengan-depan {
+  animation: ayun 0.6235s ease-in-out -0.3118s infinite;
+}
+.masuk[data-tahap='masuk'] .maskot .sisi .badan,
+.masuk[data-tahap='jemput'] .maskot .sisi .badan {
+  rotate: 4deg;
+  animation: naik-turun 0.3118s ease-in-out infinite alternate;
+}
+
+/* Menjangkau: berhenti, condong sedikit ke depan, kedua tangan terulur memegang tepi formulir. */
+.masuk[data-tahap='pegang'] .maskot .sisi .badan {
+  rotate: 5deg;
+}
+.masuk[data-tahap='pegang'] .maskot .sisi .lengan-depan {
+  rotate: -78deg;
+}
+.masuk[data-tahap='pegang'] .maskot .sisi .lengan-belakang {
+  rotate: -70deg;
+}
+.masuk[data-tahap='pegang'] .maskot .sisi .kaki-depan {
+  rotate: 6deg;
+}
+.masuk[data-tahap='pegang'] .maskot .sisi .kaki-belakang {
+  rotate: -8deg;
+}
+
+/* Kuda-kuda lalu menarik: badan condong ke belakang, lengan lurus, kaki depan menumpu. */
+.masuk[data-tahap='siap'] .maskot .sisi .badan,
+.masuk[data-tahap='tarik'] .maskot .sisi .badan {
+  rotate: -15deg;
+}
+.masuk[data-tahap='siap'] .maskot .sisi .lengan-depan,
+.masuk[data-tahap='tarik'] .maskot .sisi .lengan-depan {
+  rotate: -74deg;
+}
+.masuk[data-tahap='siap'] .maskot .sisi .lengan-belakang,
+.masuk[data-tahap='tarik'] .maskot .sisi .lengan-belakang {
+  rotate: -66deg;
+}
+.masuk[data-tahap='siap'] .maskot .sisi .kaki-depan {
+  rotate: 20deg;
+}
+.masuk[data-tahap='siap'] .maskot .sisi .kaki-belakang {
+  rotate: -4deg;
+}
+/* Langkah mundur dimulai dan berakhir tepat di posisi kuda-kuda, jadi tidak ada loncatan. */
+.masuk[data-tahap='tarik'] .maskot .sisi .kaki-depan {
+  animation: mundur-depan 0.75s ease-in-out 2;
+  rotate: 20deg;
+}
+.masuk[data-tahap='tarik'] .maskot .sisi .kaki-belakang {
+  animation: mundur-belakang 0.75s ease-in-out 2;
+  rotate: -4deg;
+}
+.masuk[data-tahap='pegang'] .maskot .sisi .bagian,
+.masuk[data-tahap='siap'] .maskot .sisi .bagian {
+  transition: rotate 0.34s cubic-bezier(0.3, 0, 0.2, 1), translate 0.34s ease-out;
+}
+
+/* --- Tampak depan: bersandar ("kanan" adalah sisi yang dekat formulir) ---- */
+
+/* Titik putar dalam koordinat gambar asli (800 x 1000): telapak, leher, bahu, dan pangkal paha. */
+.maskot .depan .badan {
+  transform-origin: 400px 950px;
+}
+.maskot .depan .kepala {
+  transform-origin: 400px 340px;
+}
+.maskot .depan .lengan-kiri {
+  transform-origin: 300px 392px;
+}
+.maskot .depan .lengan-kanan {
+  transform-origin: 500px 392px;
+}
+.maskot .depan .kaki-kiri {
+  transform-origin: 346px 600px;
+}
+.maskot .depan .kaki-kanan {
+  transform-origin: 454px 600px;
+}
+
+.masuk[data-tahap='sandar'] .maskot .depan .badan {
+  rotate: 7deg;
+  animation: napas 3.6s ease-in-out infinite;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .lengan-kanan {
+  rotate: -56deg;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .lengan-kiri {
+  rotate: 10deg;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .kaki-kanan {
+  rotate: 11deg;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .kaki-kiri {
+  rotate: -3deg;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .kepala {
+  animation: angguk 5.2s ease-in-out infinite;
+}
+
+@keyframes ayun {
+  0%,
+  100% {
+    rotate: 26deg;
+  }
+  50% {
+    rotate: -26deg;
+  }
+}
+@keyframes mundur-depan {
+  0%,
+  100% {
+    rotate: 20deg;
+  }
+  50% {
+    rotate: -8deg;
+  }
+}
+@keyframes mundur-belakang {
+  0%,
+  100% {
+    rotate: -4deg;
+  }
+  50% {
+    rotate: 22deg;
+  }
+}
+@keyframes naik-turun {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes napas {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -2px;
+  }
+}
+@keyframes angguk {
+  0%,
+  82%,
+  100% {
+    rotate: 0deg;
+  }
+  88% {
+    rotate: 6deg;
+  }
+  94% {
+    rotate: -3deg;
+  }
+}
+
+/*
+ * Tablet posisi tegak (768 sampai 1023 piksel): ruang di kiri formulir tidak cukup untuk barista,
+ * jadi formulir digeser ke kanan supaya ia tidak terpotong tepi layar.
+ */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .masuk {
+    padding-left: 10rem;
+    --geser: 4.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masuk *,
+  .masuk *::before,
+  .masuk *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
