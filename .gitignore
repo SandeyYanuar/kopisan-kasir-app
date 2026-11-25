@@ -1,0 +1,24 @@
+# Hasil build dan dependensi
+node_modules/
+dist/
+dev-dist/
+*.local
+.DS_Store
+.vercel
+
+# Rahasia: hanya contoh tanpa isi yang ikut tersimpan
+.env*
+!.env.example
+
+# Hasil pengujian
+test-results/
+playwright-report/
+
+# Alat bantu dan catatan kerja, tidak ikut ke repo
+.agents/
+.claude/
+docs/
+.mcp.json
+skills-lock.json
+situs/.taste-skill/
+situs/shots/
