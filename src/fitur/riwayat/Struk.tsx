@@ -42,7 +42,7 @@ export function Struk({ toko, cabang, pesanan }: Properti) {
       </div>
 
       <Baris kiri={`${waktu} ${cabang.zona_waktu}`} kanan="" />
-      <Baris kiri={`Kasir: ${pesanan.nama_kasir}`} kanan="" />
+      <Baris kiri={`Kasir: ${pesanan.nama_kasir}`} kanan={pesanan.nama_meja ?? ''} />
       {pesanan.jenis_saluran === 'pesan_antar' && (
         <Baris kiri={`${pesanan.nama_saluran}${pesanan.nomor_pesanan_layanan ? ` ${pesanan.nomor_pesanan_layanan}` : ''}`} kanan="" />
       )}

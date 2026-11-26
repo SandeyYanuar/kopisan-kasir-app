@@ -6,6 +6,7 @@ import { pesanGalat } from '../../lib/pesanGalat';
 import { useSesi } from '../../sesi/Sesi';
 import { useHariUsaha, usePesanan } from './usePesanan';
 import { RangkaPesanan } from '../../ui/Rangka';
+import { KolomMenungguBayar, useMandiriMenunggu } from './MenungguBayar';
 
 type StatusAktif = Exclude<StatusPesanan, 'dibatalkan'>;
 type Urungan = { pesanan: Pesanan; kembaliKe: StatusAktif };
@@ -28,6 +29,9 @@ function Kartu({ pesanan, kini, label, onKetuk, sibuk }: { pesanan: Pesanan; kin
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-5xl font-bold leading-none tabular-nums">{nomorTampil(pesanan)}</p>
+          {pesanan.nama_meja && (
+            <p className="mt-2 inline-block rounded-md bg-utama px-2 py-1 text-sm font-semibold text-utama-teks">{pesanan.nama_meja}</p>
+          )}
           {pesanan.jenis_saluran === 'pesan_antar' && (
             <p className="mt-2 inline-block rounded-md bg-stone-900 px-2 py-1 text-sm font-semibold text-white">
               {pesanan.nama_saluran}
@@ -80,6 +84,7 @@ export function LayarPesanan() {
   const diTablet = keadaan.jenis === 'tablet';
   const hari = useHariUsaha(diTablet ? keadaan.toko : ({ jam_ganti_hari: 4 } as never), diTablet ? keadaan.cabang : null);
   const { pesanan, galat, muatUlang } = usePesanan(diTablet ? keadaan.cabang.id : null, hari);
+  const mandiri = useMandiriMenunggu(diTablet ? keadaan.cabang.id : null);
   const [kini, setKini] = useState(() => Date.now());
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
@@ -113,6 +118,8 @@ export function LayarPesanan() {
     }
   };
 
+  // Kolom pembayaran hanya tampil di cabang yang membuka pesan sendiri, atau selama masih ada yang menunggu.
+  const adaMandiri = keadaan.cabang.pesan_sendiri || mandiri.daftar.length > 0;
   const dibuat = (pesanan ?? []).filter((p) => p.status === 'sedang_dibuat');
   const siap = (pesanan ?? []).filter((p) => p.status === 'siap_diambil');
 
@@ -143,7 +150,17 @@ export function LayarPesanan() {
       {pesanan === null && !galat ? (
         <RangkaPesanan />
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 divide-stone-200 md:grid-cols-2 md:divide-x">
+        <div className={`grid min-h-0 flex-1 grid-cols-1 divide-stone-200 md:divide-x ${adaMandiri ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+          {adaMandiri && (
+            <KolomMenungguBayar
+              token={sesiKasir.token}
+              daftar={mandiri.daftar}
+              kini={kini}
+              onBerubah={async () => {
+                await Promise.all([mandiri.muatUlang(), muatUlang()]);
+              }}
+            />
+          )}
           {kolom('Sedang dibuat', dibuat, 'Tidak ada pesanan yang sedang dibuat.', 'Jadi', 'siap_diambil')}
           {kolom('Siap diambil', siap, 'Belum ada pesanan yang siap diambil.', 'Sudah diambil', 'sudah_diambil')}
         </div>

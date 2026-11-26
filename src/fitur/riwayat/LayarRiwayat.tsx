@@ -313,7 +313,8 @@ export function LayarRiwayat() {
                     {satu.baris.map((b) => `${b.jumlah}x ${b.nama_menu}`).join(', ')}
                   </span>
                   <span className="block text-sm text-stone-600">
-                    {cabang ? jam(satu.dibuat_pada, cabang) : ''} · {satu.nama_kasir} ·{' '}
+                    {cabang ? jam(satu.dibuat_pada, cabang) : ''} · {satu.nama_meja ? `${satu.nama_meja} · ` : ''}
+                    {satu.nama_kasir} ·{' '}
                     {satu.pembayaran?.nama_cara_bayar ?? satu.nama_saluran}
                   </span>
                 </span>

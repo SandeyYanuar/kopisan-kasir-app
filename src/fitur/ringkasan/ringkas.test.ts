@@ -13,7 +13,7 @@ function pesanan(isi: Partial<Omit<Pesanan, 'baris'>> & { baris: [string, number
   return {
     id: `p${urut}`, cabang_id: 'c1', hari_usaha: '2026-11-23', nomor: urut, kode_cabang: 'K', nama_saluran: 'Langsung', jenis_saluran: 'langsung',
     nomor_pesanan_layanan: null, status: 'sudah_diambil', subtotal, pajak, total: subtotal + pajak, nama_kasir: 'Sari',
-    dibuat_pada: '2026-11-23T03:00:00+00:00', jadi_pada: null, diambil_pada: null, dibatalkan_pada: null, alasan_batal: null,
+    dibuat_pada: '2026-11-23T03:00:00+00:00', jadi_pada: null, diambil_pada: null, dibatalkan_pada: null, alasan_batal: null, asal: 'kasir', nama_meja: null,
     pembayaran: bayar
       ? { nama_cara_bayar: bayar, jenis_cara_bayar: bayar === 'Tunai' ? 'tunai' : 'non_tunai', jumlah: subtotal + pajak, uang_diterima: null, kembalian: null, nomor_referensi: null }
       : null,
@@ -80,9 +80,17 @@ describe('CSV penjualan', () => {
     const baris = csv.trimEnd().split('\r\n');
     expect(baris[0]).toContain('Hari usaha;Cabang;Nomor');
     expect(baris).toHaveLength(1 + 6);
-    expect(baris[1]).toBe('2026-11-23;Cabang Utama;1;K;2026-11-23T03:00:00+00:00;Langsung;;Sari;Sudah diambil;Latte;;;2;28000;56000;74000;0;74000;Tunai;;');
+    expect(baris[1]).toBe('2026-11-23;Cabang Utama;1;K;2026-11-23T03:00:00+00:00;Langsung;;Sari;Sudah diambil;Latte;;;2;28000;56000;74000;0;74000;Tunai;;;Kasir;');
     expect(baris[6]).toContain(';Dibatalkan;Cheesecake;');
-    expect(baris[6]!.endsWith(';Salah pesan')).toBe(true);
+    expect(baris[6]!.endsWith(';Salah pesan;Kasir;')).toBe(true);
+  });
+
+  it('pesan sendiri tampil sebagai saluran tersendiri, dengan mejanya di CSV', () => {
+    const p = pesanan({ baris: [['Latte', 1, 28_000]], asal: 'mandiri', nama_meja: 'Meja 12' }, 'QRIS');
+    const hasil = ringkas([p]);
+    expect(hasil.perSaluran).toEqual([{ nama: 'Pesan sendiri', jumlah: 1, total: 28_000 }]);
+    expect(hasil.diterimaKasir).toBe(28_000);
+    expect(buatCsv([p]).trimEnd().endsWith(';QRIS;;;Pesan sendiri;Meja 12')).toBe(true);
   });
 
   it('mengapit teks yang memuat titik koma, kutip, atau baris baru', () => {

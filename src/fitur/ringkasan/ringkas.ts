@@ -51,7 +51,8 @@ export function ringkas(pesanan: Pesanan[], batasTerlaris = 10): Ringkasan {
     hasil.jumlahPesanan += 1;
     hasil.totalPenjualan += p.total;
     hasil.totalPajak += p.pajak;
-    tambah(saluran, p.nama_saluran, 1, p.total);
+    // Pesan sendiri memakai harga saluran Langsung, tetapi ditampilkan terpisah supaya terlihat porsinya.
+    tambah(saluran, p.asal === 'mandiri' ? 'Pesan sendiri' : p.nama_saluran, 1, p.total);
     if (p.jenis_saluran === 'pesan_antar') {
       hasil.lewatPesanAntar += p.total;
     } else {
@@ -70,7 +71,7 @@ export function ringkas(pesanan: Pesanan[], batasTerlaris = 10): Ringkasan {
 const KEPALA_CSV = [
   'Hari usaha', 'Cabang', 'Nomor', 'Awalan nomor', 'Waktu', 'Saluran', 'Nomor pesanan layanan', 'Kasir', 'Status', 'Menu', 'Pilihan',
   'Catatan', 'Jumlah', 'Harga satuan', 'Total baris', 'Subtotal pesanan', 'Pajak pesanan', 'Total pesanan', 'Cara bayar',
-  'Nomor referensi', 'Alasan batal',
+  'Nomor referensi', 'Alasan batal', 'Asal', 'Meja',
 ];
 
 const NAMA_STATUS: Record<Pesanan['status'], string> = {
@@ -98,7 +99,7 @@ export function buatCsv(pesanan: (Pesanan & { nama_cabang: string })[]): string 
           p.hari_usaha, p.nama_cabang, p.nomor, p.kode_cabang ?? '', p.dibuat_pada, p.nama_saluran, p.nomor_pesanan_layanan, p.nama_kasir,
           NAMA_STATUS[p.status], b.nama_menu, b.pilihan.map((x) => x.nama).join(', '), b.catatan, b.jumlah, b.harga_satuan,
           b.total_baris, p.subtotal, p.pajak, p.total, p.pembayaran?.nama_cara_bayar ?? null,
-          p.pembayaran?.nomor_referensi ?? null, p.alasan_batal,
+          p.pembayaran?.nomor_referensi ?? null, p.alasan_batal, p.asal === 'mandiri' ? 'Pesan sendiri' : 'Kasir', p.nama_meja ?? null,
         ]
           .map(sel)
           .join(';'),
