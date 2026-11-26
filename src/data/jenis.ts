@@ -12,7 +12,11 @@ export type Toko = {
   teks_kaki_struk: string;
 };
 
-export type Cabang = { id: string; toko_id: string; nama: string; kode: string; alamat: string; zona_waktu: ZonaWaktu; aktif: boolean };
+export type Cabang = {
+  id: string; toko_id: string; nama: string; kode: string; alamat: string; zona_waktu: ZonaWaktu; aktif: boolean;
+  /** Pelanggan boleh memesan sendiri dari QR meja di cabang ini. */
+  pesan_sendiri: boolean;
+};
 
 export type Pengguna = { id: string; toko_id: string; nama: string; peran: Peran; cabang_id: string | null; aktif: boolean };
 
@@ -115,6 +119,10 @@ export type Pesanan = {
   diambil_pada: string | null;
   dibatalkan_pada: string | null;
   alasan_batal: string | null;
+  /** 'mandiri' untuk pesanan yang dibuat pelanggan dari HP-nya. */
+  asal: 'kasir' | 'mandiri';
+  /** Meja pemesan, hanya untuk pesan sendiri. */
+  nama_meja: string | null;
   baris: BarisPesanan[];
   pembayaran: Pembayaran | null;
 };

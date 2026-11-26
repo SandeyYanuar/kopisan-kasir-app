@@ -24,6 +24,9 @@ const PESAN: Record<string, string> = {
   bukan_hari_ini: 'Pesanan dari hari sebelumnya hanya dapat diubah pemilik toko.',
   alasan_wajib: 'Alasan pembatalan wajib diisi.',
   perangkat_tidak_ditemukan: 'Tablet tidak ditemukan.',
+  pesan_sendiri_tutup: 'Pemesanan dari meja ini sedang tidak tersedia. Silakan pesan di kasir.',
+  terlalu_ramai: 'Kedai sedang sangat ramai. Coba sebentar lagi atau pesan di kasir.',
+  pesanan_kedaluwarsa: 'Pesanan ini sudah kedaluwarsa. Minta pelanggan memesan lagi.',
   'Invalid login credentials': 'Email atau kata sandi salah.',
   'New password should be different from the old password.': 'Kata sandi baru harus berbeda dari yang lama.',
   'Anonymous sign-ins are disabled': 'Pendaftaran tablet belum diaktifkan di server. Hubungi pengelola aplikasi.',
@@ -40,6 +43,8 @@ export function pesanGalat(galat: unknown): string {
   if (/^Password should (be|contain)|weak password|password is known to be weak/i.test(teks)) {
     return 'Kata sandi terlalu lemah. Pakai yang lebih panjang dan tidak mudah ditebak.';
   }
+  // Pesan yang sudah berupa kalimat untuk pengguna diteruskan apa adanya.
+  if (/^Foto |^Berkas |^Jendela cetak/.test(teks)) return teks;
   if (/fetch|network/i.test(teks)) return 'Tidak dapat terhubung ke server. Periksa sambungan internet.';
   if (/perangkat_akun_id_fkey/.test(teks)) return 'Sesi perangkat ini sudah tidak berlaku. Muat ulang halaman lalu coba lagi.';
   if (/violates foreign key constraint/.test(teks)) return 'Tidak dapat dihapus karena masih dipakai. Matikan saja supaya tidak tampil lagi.';
