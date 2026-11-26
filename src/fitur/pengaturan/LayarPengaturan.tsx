@@ -6,6 +6,7 @@ import { useSesi } from '../../sesi/Sesi';
 import { Bagian, Isian, kelasIsian, pastikan, PesanGalat, Saklar, Tombol, useAksi } from '../../ui/Formulir';
 import { Lembar } from '../../ui/Lembar';
 import { BagianTablet } from './BagianTablet';
+import { BagianMeja } from './BagianMeja';
 import { Pemutar, RangkaBaris } from '../../ui/Rangka';
 
 const barisDaftar = 'flex w-full items-center justify-between gap-4 rounded-xl border border-stone-200 px-4 py-3 text-left active:bg-stone-100';
@@ -515,6 +516,10 @@ export function LayarPengaturan() {
 
       <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
         <BagianTablet tokoId={toko.id} cabang={cabangAktif} />
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+        <BagianMeja tokoId={toko.id} namaToko={toko.nama} cabang={cabangAktif} onCabangBerubah={cabang.muat} />
       </div>
 
       {cabangDibuka && (

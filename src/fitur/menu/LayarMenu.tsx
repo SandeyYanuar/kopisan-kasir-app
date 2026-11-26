@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Cabang, Saluran } from '../../data/jenis';
+import { hapusFotoMenu, unggahFotoMenu } from '../../data/fotoMenu';
 import { supabase } from '../../data/supabase';
 import { formatAngka } from '../../lib/format';
 import { pesanGalat } from '../../lib/pesanGalat';
@@ -10,7 +11,7 @@ import { Pemutar, RangkaLayar } from '../../ui/Rangka';
 import { TabKetersediaan, type Ketersediaan } from './TabKetersediaan';
 
 type Kategori = { id: string; nama: string; urutan: number; aktif: boolean };
-type Menu = { id: string; kategori_id: string; nama: string; harga_dasar: number; urutan: number; aktif: boolean };
+type Menu = { id: string; kategori_id: string; nama: string; harga_dasar: number; urutan: number; aktif: boolean; foto_url: string | null };
 type Kelompok = { id: string; nama: string; wajib: boolean; pilih_banyak: boolean; urutan: number };
 type Pilihan = { id: string; kelompok_id: string; nama: string; harga: number; urutan: number; aktif: boolean };
 type Pasangan = { menu_id: string; kelompok_id: string; urutan: number };
@@ -127,6 +128,17 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
   const [kelompokIds, setKelompokIds] = useState<string[]>(() =>
     data.pasangan.filter((p) => p.menu_id === menu?.id).sort((a, b) => a.urutan - b.urutan).map((p) => p.kelompok_id),
   );
+  // Foto: berkas baru yang dipilih, atau tanda bahwa foto lama dibuang.
+  const [fotoBaru, setFotoBaru] = useState<File | null>(null);
+  const [fotoDibuang, setFotoDibuang] = useState(false);
+  const [pratinjau, setPratinjau] = useState<string | null>(null);
+  useEffect(() => {
+    if (!fotoBaru) return setPratinjau(null);
+    const alamat = URL.createObjectURL(fotoBaru);
+    setPratinjau(alamat);
+    return () => URL.revokeObjectURL(alamat);
+  }, [fotoBaru]);
+  const fotoTampil = pratinjau ?? (fotoDibuang ? null : (menu?.foto_url ?? null));
   const { sibuk, pesan, jalankan } = useAksi();
 
   const simpan = async (kejadian: FormEvent) => {
@@ -163,6 +175,14 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
         );
       }
 
+      if (fotoBaru) {
+        const alamat = await unggahFotoMenu(tokoId, id, fotoBaru);
+        pastikan(await supabase.from('menu').update({ foto_url: alamat }).eq('id', id));
+        void hapusFotoMenu(menu?.foto_url ?? null);
+      } else if (fotoDibuang && menu?.foto_url) {
+        pastikan(await supabase.from('menu').update({ foto_url: null }).eq('id', id));
+        void hapusFotoMenu(menu.foto_url);
+      }
       await onSimpan();
     });
     if (berhasil) onTutup();
@@ -185,6 +205,41 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
           </label>
           <IsianRupiah label="Harga (Rp)" nilai={harga} onUbah={setHarga} wajib />
         </div>
+
+        <fieldset>
+          <legend className="text-base font-semibold">Foto</legend>
+          <p className="text-sm text-stone-600">Tampil di halaman pesan sendiri pelanggan. Foto persegi paling rapi.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {fotoTampil ? (
+              <img src={fotoTampil} alt={`Foto ${nama || 'menu'}`} className="h-24 w-24 rounded-xl object-cover" />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-stone-200 text-sm text-stone-600">Belum ada</div>
+            )}
+            <label className="flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-stone-300 bg-white px-4 text-base font-semibold text-stone-800">
+              {fotoTampil ? 'Ganti foto' : 'Pilih foto'}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                aria-label="Foto menu"
+                onChange={(kejadian) => {
+                  setFotoBaru(kejadian.target.files?.[0] ?? null);
+                  setFotoDibuang(false);
+                }}
+              />
+            </label>
+            {fotoTampil && (
+              <Tombol
+                onClick={() => {
+                  setFotoBaru(null);
+                  setFotoDibuang(true);
+                }}
+              >
+                Buang foto
+              </Tombol>
+            )}
+          </div>
+        </fieldset>
 
         {data.saluranAntar.length > 0 && (
           <fieldset>
@@ -469,7 +524,8 @@ export function LayarMenu() {
                         className={`flex w-full items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:bg-stone-200`}
                         onClick={() => setDibuka({ jenis: 'menu', menu })}
                       >
-                        <span className="min-w-0">
+                        {menu.foto_url && <img src={menu.foto_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
+                        <span className="mr-auto min-w-0">
                           <span className="flex items-center gap-2">
                             <span className={`truncate text-lg font-semibold ${belumDijual ? 'text-stone-500' : ''}`}>{menu.nama}</span>
                             {belumDijual && (

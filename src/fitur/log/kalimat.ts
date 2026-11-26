@@ -26,6 +26,7 @@ const NAMA_BENDA: Record<string, string> = {
   cara_bayar: 'cara bayar',
   pengguna: 'pengguna',
   perangkat: 'tablet',
+  meja: 'meja',
 };
 
 const NAMA_KOLOM: Record<string, string> = {
@@ -39,6 +40,8 @@ const NAMA_KOLOM: Record<string, string> = {
   zona_waktu: 'zona waktu',
   kode: 'awalan nomor',
   logo_url: 'logo',
+  foto_url: 'foto',
+  pesan_sendiri: 'pesan sendiri',
   warna_utama: 'warna utama',
   pajak_persen: 'pajak (%)',
   jam_ganti_hari: 'jam pergantian hari',
@@ -63,7 +66,7 @@ function perubahan(rincian: Record<string, unknown>): string {
     .map(([kolom, pasangan]) => {
       const label = NAMA_KOLOM[kolom] ?? kolom;
       // Kolom rujukan hanya menyimpan kode dalam; cukup dikatakan diganti.
-      if (kolom.endsWith('_id')) return `${label} diganti`;
+      if (kolom.endsWith('_id') || kolom.endsWith('_url')) return `${label} diganti`;
       const [lama, baru] = Array.isArray(pasangan) ? pasangan : [undefined, pasangan];
       return `${label} dari ${nilai(kolom, lama)} menjadi ${nilai(kolom, baru)}`;
     })
