@@ -146,7 +146,7 @@ test('riwayat: cari nomor, lihat struk, ubah status, dan pembatalan hanya dengan
   await navigasi(page).getByRole('link', { name: 'Pesanan' }).click();
   await expect(page.getByRole('listitem', { name: `Pesanan ${pertama}` })).toHaveCount(0);
   await expect(page.getByRole('listitem', { name: `Pesanan ${kedua}` })).toBeVisible();
-  await navigasi(page).getByRole('link', { name: 'Menu' }).click();
+  await navigasi(page).getByRole('link', { name: 'Ringkasan' }).click();
   await expect(page.getByRole('heading', { name: 'Khusus pemilik toko' })).toBeVisible();
 });
 

@@ -33,6 +33,22 @@ async function bukaBagianPemilik(page: Page, layar: string) {
   await expect(page.getByRole('heading', { name: layar, level: 1 })).toBeVisible();
 }
 
+/** Layar Menu terbuka untuk kasir tanpa PIN pemilik. */
+async function bukaMenu(page: Page) {
+  await navigasi(page).getByRole('link', { name: 'Menu' }).click();
+  await expect(page.getByRole('heading', { name: 'Menu', level: 1 })).toBeVisible();
+}
+
+/** Baris log toko uji, terbaru di atas. */
+async function logServer() {
+  const { data } = await admin
+    .from('log_aktivitas')
+    .select('nama_pengguna, peran, nama_cabang, jenis, tabel, aksi, nama, rincian')
+    .eq('toko_id', toko.tokoId)
+    .order('id', { ascending: false });
+  return data ?? [];
+}
+
 async function bayarTunaiPas(page: Page): Promise<string> {
   await keranjang(page).getByRole('button', { name: 'Bayar' }).click();
   const bayar = page.getByRole('dialog', { name: 'Pembayaran' });
@@ -49,7 +65,7 @@ test('menu: ubah harga dari tablet dengan PIN pemilik, langsung berlaku di kasir
   await menuKasir(page).getByRole('button', { name: /Espresso/ }).click();
   const nomorLama = await bayarTunaiPas(page);
 
-  await bukaBagianPemilik(page, 'Menu');
+  await bukaMenu(page);
   await page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Espresso/ }).click();
   const lembar = page.getByRole('dialog', { name: 'Ubah Espresso' });
   await lembar.getByLabel('Harga (Rp)').fill('21000');
@@ -57,6 +73,12 @@ test('menu: ubah harga dari tablet dengan PIN pemilik, langsung berlaku di kasir
   await lembar.getByRole('button', { name: 'Simpan menu' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Espresso/ })).toContainText('21.000');
+  // Kasir mengubahnya tanpa PIN pemilik, dan server mencatat namanya.
+  const catatan = await logServer();
+  expect(catatan).toContainEqual(
+    expect.objectContaining({ nama_pengguna: 'Sari', peran: 'kasir', nama_cabang: 'Cabang Utama', jenis: 'menu', tabel: 'menu', aksi: 'ubah', nama: 'Espresso', rincian: { harga_dasar: [18000, 21000] } }),
+  );
+  expect(catatan).toContainEqual(expect.objectContaining({ nama_pengguna: 'Sari', tabel: 'harga_saluran', nama: 'Espresso · GoFood' }));
   await page.screenshot({ path: 'test-results/tangkapan/menu-daftar.png' });
 
   await navigasi(page).getByRole('link', { name: 'Kasir' }).click();
@@ -130,7 +152,7 @@ test('menu: kategori, kelompok pilihan, dan menu baru dari ponsel pemilik, lalu 
   expect(baris).toEqual({ nama_menu: 'Teh Tarik', harga_satuan: 22_000 });
 });
 
-test('menu habis: kasir menandai dari layar kasir, pemilik menyembunyikan menu dan tidak menjualnya di cabang', async ({ page }) => {
+test('menu habis: kasir menandai dari layar kasir dan mengatur ketersediaan cabangnya, pemilik menyembunyikan menu, semuanya tercatat di log', async ({ page, browser }) => {
   await masukSebagaiKasir(page, toko);
   await page.getByRole('tab', { name: 'Makanan' }).click();
 
@@ -149,71 +171,95 @@ test('menu habis: kasir menandai dari layar kasir, pemilik menyembunyikan menu d
   await page.getByRole('button', { name: 'Selesai menandai' }).click();
   await expect(menuKasir(page).getByRole('button', { name: /Croissant/ })).toBeEnabled();
 
-  // Pemilik: Cheesecake tidak dijual di cabang ini, Croissant disembunyikan dari kasir.
-  await bukaBagianPemilik(page, 'Menu');
+  // Pemilik: ketersediaan diatur di tabnya sendiri, tidak lagi di lembar menu.
+  await bukaMenu(page);
   await page.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
   await page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Cheesecake/ }).click();
-  const dijual = page.getByRole('dialog').getByRole('switch', { name: 'Dijual di Cabang Utama' });
-  const habis = page.getByRole('dialog').getByRole('switch', { name: 'Habis di Cabang Utama' });
+  await expect(page.getByRole('dialog').getByRole('switch')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('tab Ketersediaan');
+  await page.getByRole('dialog').getByRole('button', { name: 'Tutup' }).click();
+
+  await page.getByRole('tab', { name: 'Ketersediaan' }).click();
+  await page.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
+  const daftar = page.getByRole('list', { name: 'Ketersediaan menu' });
+  const dijual = daftar.getByRole('switch', { name: 'Cheesecake dijual' });
+  const habis = daftar.getByRole('switch', { name: 'Cheesecake habis' });
+  const diServer = async (nama: string) =>
+    (await admin.from('ketersediaan_menu').select('dijual, habis, menu!inner(nama)').eq('toko_id', toko.tokoId).eq('menu.nama', nama).maybeSingle()).data;
   await expect(dijual).toHaveAttribute('aria-checked', 'true');
-  // Menyalakan "Habis" otomatis mematikan "Dijual", dan sebaliknya.
+  // Menyalakan "Habis" otomatis mematikan "Dijual", dan sebaliknya. Tiap ketukan langsung tersimpan.
   await habis.click();
   await expect(habis).toHaveAttribute('aria-checked', 'true');
   await expect(dijual).toHaveAttribute('aria-checked', 'false');
-  await dijual.click();
-  await expect(dijual).toHaveAttribute('aria-checked', 'true');
-  await expect(habis).toHaveAttribute('aria-checked', 'false');
-  // "Tampil di kasir" dimatikan: kedua saklar ketersediaan abu-abu dan tidak bisa diketuk.
-  const tampil = page.getByRole('dialog').getByRole('switch', { name: 'Tampil di kasir' });
-  await tampil.click();
-  await expect(dijual).toBeDisabled();
-  await expect(habis).toBeDisabled();
-  await tampil.click();
-  await expect(dijual).toBeEnabled();
-  // Keduanya mati: tidak dijual di cabang ini.
-  await dijual.click();
-  await expect(dijual).toHaveAttribute('aria-checked', 'false');
-  await expect(habis).toHaveAttribute('aria-checked', 'false');
-  await page.screenshot({ path: 'test-results/tangkapan/menu-ketersediaan.png' });
-  await page.getByRole('dialog').getByRole('button', { name: 'Simpan menu' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  const { data: tersimpan } = await admin
-    .from('ketersediaan_menu')
-    .select('dijual, habis, menu!inner(nama)')
-    .eq('toko_id', toko.tokoId)
-    .eq('menu.nama', 'Cheesecake')
-    .single();
-  expect(tersimpan).toMatchObject({ dijual: false, habis: false });
+  expect(await diServer('Cheesecake')).toMatchObject({ dijual: true, habis: true });
 
-  // "Habis" yang disimpan dari lembar ini tetap tampil di kasir sebagai menu abu-abu, bukan hilang.
-  await page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Cheesecake/ }).click();
-  await page.getByRole('dialog').getByRole('switch', { name: 'Habis di Cabang Utama' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Simpan menu' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  const { data: habisTersimpan } = await admin
-    .from('ketersediaan_menu')
-    .select('dijual, habis, menu!inner(nama)')
-    .eq('toko_id', toko.tokoId)
-    .eq('menu.nama', 'Cheesecake')
-    .single();
-  expect(habisTersimpan).toMatchObject({ dijual: true, habis: true });
+  // "Habis" tetap tampil di kasir sebagai menu abu-abu, bukan hilang.
   await navigasi(page).getByRole('link', { name: 'Kasir' }).click();
   await page.getByRole('tab', { name: 'Makanan' }).click();
   await expect(menuKasir(page).getByRole('button', { name: /Cheesecake/ })).toBeDisabled();
   await expect(menuKasir(page).getByRole('button', { name: /Cheesecake/ })).toContainText('Habis');
 
-  // Kembali ke Menu: Cheesecake tidak dijual di cabang ini.
-  await bukaBagianPemilik(page, 'Menu');
+  await bukaMenu(page);
+  await page.getByRole('tab', { name: 'Ketersediaan' }).click();
   await page.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
-  await page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Cheesecake/ }).click();
-  await page.getByRole('dialog').getByRole('switch', { name: 'Habis di Cabang Utama' }).click();
-  await page.getByRole('dialog').getByRole('switch', { name: 'Dijual di Cabang Utama' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Simpan menu' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Croissant/ }).click();
-  await page.getByRole('dialog').getByRole('switch', { name: 'Tampil di kasir' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Simpan menu' }).click();
-  await expect(page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Croissant/ })).toContainText('Disembunyikan');
+  await dijual.click();
+  await expect(dijual).toHaveAttribute('aria-checked', 'true');
+  await expect(habis).toHaveAttribute('aria-checked', 'false');
+  // Keduanya mati: tidak dijual di cabang ini.
+  await dijual.click();
+  await expect(dijual).toHaveAttribute('aria-checked', 'false');
+  await expect(habis).toHaveAttribute('aria-checked', 'false');
+  expect(await diServer('Cheesecake')).toMatchObject({ dijual: false, habis: false });
+  await page.screenshot({ path: 'test-results/tangkapan/menu-ketersediaan.png' });
+
+  // Kasir hanya mengatur cabangnya sendiri: tidak ada pilihan cabang lain atau "Semua cabang".
+  await expect(page.getByText('Cabang Cabang Utama')).toBeVisible();
+  await expect(page.getByLabel('Cabang', { exact: true })).toBeHidden();
+
+  // Pemilik, dari ponselnya: Croissant disembunyikan dari kasir di semua cabang.
+  const ponsel = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 800 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta', hasTouch: true });
+  const hp = await ponsel.newPage();
+  await hp.goto('http://localhost:5180/');
+  await hp.getByRole('tab', { name: 'Pemilik toko' }).click();
+  await hp.getByLabel('Email').fill(toko.email);
+  await hp.getByLabel('Kata sandi').fill(toko.kataSandi);
+  await hp.getByRole('button', { name: 'Masuk' }).click();
+  await navigasi(hp).getByRole('link', { name: 'Menu' }).click();
+  await hp.getByRole('tab', { name: 'Ketersediaan' }).click();
+  await hp.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
+  await hp.getByLabel('Cabang', { exact: true }).selectOption({ label: 'Semua cabang' });
+  const tampil = hp.getByRole('list', { name: 'Ketersediaan menu' }).getByRole('switch', { name: 'Croissant tampil di kasir' });
+  await tampil.click();
+  await expect(tampil).toHaveAttribute('aria-checked', 'false');
+
+  // Log: pemilik melihat siapa melakukan apa, kasir maupun dirinya sendiri.
+  await navigasi(hp).getByRole('link', { name: 'Log' }).click();
+  const log = hp.getByRole('list', { name: 'Log aktivitas' });
+  await expect(log.getByRole('listitem').filter({ hasText: 'Menyembunyikan menu Croissant dari kasir' })).toContainText('Bu Rina (pemilik)');
+  await expect(log.getByRole('listitem').filter({ hasText: 'Berhenti menjual Cheesecake di Cabang Utama' }).first()).toContainText('Sari (kasir, Cabang Utama)');
+  await expect(log.getByRole('listitem').filter({ hasText: 'Menandai Cheesecake habis di Cabang Utama' })).toContainText('Sari');
+  // Tanda habis dari layar Kasir ikut tercatat.
+  await expect(log.getByRole('listitem').filter({ hasText: 'Menandai Croissant habis di Cabang Utama' })).toContainText('Sari');
+  expect(await hp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await hp.screenshot({ path: 'test-results/tangkapan/log.png' });
+  await hp.getByLabel('Jenis').selectOption({ label: 'Unduhan' });
+  await expect(hp.getByText('Tidak ada catatan pada rentang dan saringan ini.')).toBeVisible();
+  await ponsel.close();
+
+  // Di tablet, Log terkunci PIN pemilik, dan Croissant yang disembunyikan pemilik tidak bisa dinyalakan kasir.
+  await navigasi(page).getByRole('link', { name: 'Log' }).click();
+  await expect(page.getByRole('heading', { name: 'Khusus pemilik toko' })).toBeVisible();
+  await bukaMenu(page);
+  await page.getByRole('tab', { name: 'Ketersediaan' }).click();
+  await page.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
+  await expect(daftar.getByRole('switch', { name: 'Croissant dijual' })).toBeDisabled();
+
+  // Daftar menu tetap menampilkan keduanya, dengan tanda supaya pemilik tidak bingung.
+  await page.getByRole('tab', { name: 'Daftar menu' }).click();
+  await page.getByRole('group', { name: 'Kategori' }).getByRole('button', { name: 'Makanan' }).click();
+  await expect(page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Croissant/ })).toContainText('Belum dijual');
+  await expect(page.getByRole('list', { name: 'Daftar menu' }).getByRole('button', { name: /Cheesecake/ })).toContainText('Belum dijual');
+  await page.screenshot({ path: 'test-results/tangkapan/menu-belum-dijual.png' });
 
   await navigasi(page).getByRole('link', { name: 'Kasir' }).click();
   await expect(menuKasir(page).getByRole('button', { name: /Espresso/ })).toBeVisible();
@@ -278,6 +324,8 @@ test('ringkasan: angkanya cocok dengan riwayat dan server, pesanan batal dikelua
   expect(baris).toHaveLength(1 + jumlahBaris!);
   expect(isi).toContain(';Dibatalkan;');
   expect(isi).toContain(';Uji batal');
+  // Unduhan tercatat di log atas nama pemilik yang membuka Ringkasan.
+  expect(await logServer()).toContainEqual(expect.objectContaining({ nama_pengguna: 'Bu Rina', peran: 'pemilik_toko', jenis: 'unduhan', aksi: 'unduh', nama: 'Semua cabang' }));
 
   // Rentang tanggal lain: kosong, dan rentang terbalik ditolak.
   await page.getByLabel('Dari').fill('2026-01-01');

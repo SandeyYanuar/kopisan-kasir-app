@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { aturTokenPemilik } from '../data/supabase';
+import { aturTokenKasir, aturTokenPemilik } from '../data/supabase';
 import {
   bukaSesi,
   keluar,
@@ -87,12 +87,17 @@ export function PenyediaSesi({ children }: { children: ReactNode }) {
 
   const masukDenganPin = useCallback(async (penggunaId: string, pin: string) => {
     const hasil = await bukaSesi(penggunaId, pin);
-    if (hasil.berhasil) setSesiKasir(hasil.sesi);
+    if (hasil.berhasil) {
+      // Dipasang sebelum layar berikutnya tampil, supaya permintaan pertamanya sudah membawa token.
+      aturTokenKasir(hasil.sesi.token);
+      setSesiKasir(hasil.sesi);
+    }
     return hasil;
   }, []);
 
   const gantiKasir = useCallback(() => {
     kunciPemilik();
+    aturTokenKasir(null);
     setSesiKasir((lama) => {
       if (lama) void tutupSesi(lama.token);
       return null;

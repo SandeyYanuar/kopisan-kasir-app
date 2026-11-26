@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { GerbangPemilik } from './fitur/masuk/GerbangPemilik';
 import { LayarKasir } from './fitur/kasir/LayarKasir';
@@ -7,23 +7,35 @@ import { LayarPin } from './fitur/masuk/LayarPin';
 import { LayarPesanan } from './fitur/pesanan/LayarPesanan';
 import { LayarRiwayat } from './fitur/riwayat/LayarRiwayat';
 import { useSesi } from './sesi/Sesi';
+import { RangkaAwal, RangkaLayar } from './ui/Rangka';
 
 // Layar pemilik toko jarang dibuka di tablet kasir, jadi baru diunduh saat dibutuhkan.
 const LayarMenu = lazy(() => import('./fitur/menu/LayarMenu').then((m) => ({ default: m.LayarMenu })));
 const LayarRingkasan = lazy(() => import('./fitur/ringkasan/LayarRingkasan').then((m) => ({ default: m.LayarRingkasan })));
 const LayarPengaturan = lazy(() => import('./fitur/pengaturan/LayarPengaturan').then((m) => ({ default: m.LayarPengaturan })));
+const LayarLog = lazy(() => import('./fitur/log/LayarLog').then((m) => ({ default: m.LayarLog })));
 
 type Layar = { jalur: string; nama: string };
 
+/** Layar yang dibuka kasir di tablet cukup dengan PIN kasirnya. */
 const LAYAR_KASIR: Layar[] = [
   { jalur: '/kasir', nama: 'Kasir' },
   { jalur: '/pesanan', nama: 'Pesanan' },
+  { jalur: '/menu', nama: 'Menu' },
   { jalur: '/riwayat', nama: 'Riwayat' },
 ];
 
+/** Layar khusus pemilik toko; di tablet meminta PIN pemilik. */
 const LAYAR_PEMILIK: Layar[] = [
-  { jalur: '/menu', nama: 'Menu' },
   { jalur: '/ringkasan', nama: 'Ringkasan' },
+  { jalur: '/pengaturan', nama: 'Pengaturan' },
+  { jalur: '/log', nama: 'Log' },
+];
+
+/** Akun pemilik toko tidak punya layar Kasir dan Pesanan: keduanya butuh tablet cabang. */
+const LAYAR_AKUN_PEMILIK: Layar[] = [
+  { jalur: '/riwayat', nama: 'Riwayat' },
+  { jalur: '/menu', nama: 'Menu' },
 ];
 
 function PesanLayarPenuh({ teks, aksi }: { teks: string; aksi?: { label: string; jalankan: () => void } }) {
@@ -42,7 +54,7 @@ function PesanLayarPenuh({ teks, aksi }: { teks: string; aksi?: { label: string;
 export function Aplikasi() {
   const { keadaan, muatUlang, sesiKasir, gantiKasir, keluarAkun } = useSesi();
 
-  if (keadaan.jenis === 'memuat') return <PesanLayarPenuh teks="Memuat" />;
+  if (keadaan.jenis === 'memuat') return <RangkaAwal />;
   if (keadaan.jenis === 'galat') {
     return <PesanLayarPenuh teks={keadaan.pesan} aksi={{ label: 'Coba lagi', jalankan: () => void muatUlang() }} />;
   }
@@ -50,8 +62,8 @@ export function Aplikasi() {
   if (keadaan.jenis === 'tablet' && !sesiKasir) return <LayarPin />;
 
   const diTablet = keadaan.jenis === 'tablet';
-  const layarUmum = diTablet ? LAYAR_KASIR : LAYAR_KASIR.filter((l) => l.jalur === '/riwayat');
-  const semuaLayar = [...layarUmum, ...LAYAR_PEMILIK, { jalur: '/pengaturan', nama: 'Pengaturan' }];
+  const layarUmum = diTablet ? LAYAR_KASIR : LAYAR_AKUN_PEMILIK;
+  const semuaLayar = [...layarUmum, ...LAYAR_PEMILIK];
   const awal = diTablet ? '/kasir' : '/ringkasan';
 
   return (
@@ -95,14 +107,24 @@ export function Aplikasi() {
               key={layar.jalur}
               path={layar.jalur}
               element={
-                layar.jalur === '/kasir' ? <LayarKasir /> : layar.jalur === '/pesanan' ? <LayarPesanan /> : <LayarRiwayat />
+                layar.jalur === '/kasir' ? (
+                  <LayarKasir />
+                ) : layar.jalur === '/pesanan' ? (
+                  <LayarPesanan />
+                ) : layar.jalur === '/menu' ? (
+                  <Suspense fallback={<RangkaLayar />}>
+                    <LayarMenu />
+                  </Suspense>
+                ) : (
+                  <LayarRiwayat />
+                )
               }
             />
           ))}
           <Route element={<GerbangPemilik />}>
-            <Route path="/menu" element={<LayarMenu />} />
             <Route path="/ringkasan" element={<LayarRingkasan />} />
             <Route path="/pengaturan" element={<LayarPengaturan />} />
+            <Route path="/log" element={<LayarLog />} />
           </Route>
           <Route path="*" element={<Navigate to={awal} replace />} />
         </Routes>

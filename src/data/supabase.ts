@@ -17,12 +17,23 @@ export function aturTokenPemilik(token: string | null): void {
   tokenPemilik = token;
 }
 
+/**
+ * Token sesi kasir yang sedang masuk di tablet cabang. Dengan token ini server mengizinkan
+ * kasir mengubah menu dan mencatat namanya di log aktivitas.
+ */
+let tokenKasir: string | null = null;
+
+export function aturTokenKasir(token: string | null): void {
+  tokenKasir = token;
+}
+
 export const supabase = createClient(alamat, kunci, {
   global: {
     fetch: (masukan, pilihan) => {
-      if (!tokenPemilik) return fetch(masukan, pilihan);
+      if (!tokenPemilik && !tokenKasir) return fetch(masukan, pilihan);
       const kepala = new Headers(pilihan?.headers);
-      kepala.set('x-sesi-pemilik', tokenPemilik);
+      if (tokenPemilik) kepala.set('x-sesi-pemilik', tokenPemilik);
+      if (tokenKasir) kepala.set('x-sesi-kasir', tokenKasir);
       return fetch(masukan, { ...pilihan, headers: kepala });
     },
   },

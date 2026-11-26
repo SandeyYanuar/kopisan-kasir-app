@@ -50,7 +50,7 @@ test.describe('perangkat yang belum masuk', () => {
     await expect(page.getByRole('banner')).toContainText('Bu Rina');
 
     const navigasi = page.getByRole('navigation', { name: 'Layar' });
-    await expect(navigasi.getByRole('link')).toHaveText(['Riwayat', 'Menu', 'Ringkasan', 'Pengaturan']);
+    await expect(navigasi.getByRole('link')).toHaveText(['Riwayat', 'Menu', 'Ringkasan', 'Pengaturan', 'Log']);
     await expect(page).toHaveURL(/\/ringkasan$/);
 
     // Akun pemilik tidak diminta PIN, dan dapat membuat kode pendaftaran tablet.
@@ -90,7 +90,7 @@ test.describe('tablet cabang', () => {
     await expect(page).toHaveURL(/\/kasir$/);
     await expect(page.getByRole('banner')).toContainText('Cabang Utama · Sari');
     await expect(page.getByRole('navigation', { name: 'Layar' }).getByRole('link')).toHaveText([
-      'Kasir', 'Pesanan', 'Riwayat', 'Menu', 'Ringkasan', 'Pengaturan',
+      'Kasir', 'Pesanan', 'Menu', 'Riwayat', 'Ringkasan', 'Pengaturan', 'Log',
     ]);
   });
 
@@ -113,13 +113,15 @@ test.describe('tablet cabang', () => {
     await expect(page.getByText('Sudah terdaftar')).toBeVisible();
 
     // Berpindah di dalam bagian pemilik tidak meminta PIN lagi.
-    await navigasi.getByRole('link', { name: 'Menu' }).click();
-    await expect(page.getByRole('heading', { name: 'Menu' })).toBeVisible();
+    await navigasi.getByRole('link', { name: 'Ringkasan' }).click();
+    await expect(page.getByRole('heading', { name: 'Ringkasan' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Khusus pemilik toko' })).toHaveCount(0);
 
-    // Keluar ke kasir lalu kembali: terkunci lagi.
-    await navigasi.getByRole('link', { name: 'Kasir' }).click();
+    // Menu terbuka untuk kasir tanpa PIN pemilik, tetapi meninggalkan bagian pemilik menguncinya lagi.
     await navigasi.getByRole('link', { name: 'Menu' }).click();
+    await expect(page.getByRole('heading', { name: 'Menu', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Khusus pemilik toko' })).toHaveCount(0);
+    await navigasi.getByRole('link', { name: 'Ringkasan' }).click();
     await expect(page.getByRole('heading', { name: 'Khusus pemilik toko' })).toBeVisible();
     await page.getByRole('button', { name: 'Kembali ke kasir' }).click();
     await expect(page).toHaveURL(/\/kasir$/);

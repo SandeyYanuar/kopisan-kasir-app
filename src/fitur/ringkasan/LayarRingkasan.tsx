@@ -8,6 +8,7 @@ import { pesanGalat } from '../../lib/pesanGalat';
 import { useSesi } from '../../sesi/Sesi';
 import { kelasIsian, PesanGalat, Tombol } from '../../ui/Formulir';
 import { buatCsv, ringkas, type Kelompok } from './ringkas';
+import { Pemutar, RangkaRingkasan } from '../../ui/Rangka';
 
 const SEMUA = 'semua';
 
@@ -61,6 +62,7 @@ export function LayarRingkasan() {
   const [sampai, setSampai] = useState('');
   const [pesanan, setPesanan] = useState<PesananBercabang[] | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
+  const [mengunduh, setMengunduh] = useState(false);
 
   useEffect(() => {
     if (!toko) return;
@@ -103,8 +105,14 @@ export function LayarRingkasan() {
   const hasil = useMemo(() => (pesanan ? ringkas(pesanan) : null), [pesanan]);
   if (!toko) return null;
 
-  const unduh = () => {
+  const unduh = async () => {
     if (!pesanan) return;
+    // Dicatat di log lebih dulu; bila pencatatan gagal, berkas tidak dibuat.
+    const namaCabang = cabangId === SEMUA ? 'Semua cabang' : (cabang.find((c) => c.id === cabangId)?.nama ?? '');
+    setMengunduh(true);
+    const { error } = await supabase.rpc('catat_unduhan', { p_dari: dari, p_sampai: sampai, p_cabang: namaCabang });
+    setMengunduh(false);
+    if (error) return setGalat(pesanGalat(error));
     const alamat = URL.createObjectURL(new Blob([buatCsv(pesanan)], { type: 'text/csv;charset=utf-8' }));
     const tautan = document.createElement('a');
     tautan.href = alamat;
@@ -136,7 +144,8 @@ export function LayarRingkasan() {
           Sampai
           <input className={kelasIsian} type="date" value={sampai} min={dari} onChange={(kejadian) => setSampai(kejadian.target.value)} />
         </label>
-        <Tombol onClick={unduh} disabled={!pesanan || pesanan.length === 0}>
+        <Tombol onClick={() => void unduh()} disabled={mengunduh || !pesanan || pesanan.length === 0}>
+          {mengunduh && <Pemutar />}
           Unduh CSV
         </Tombol>
       </div>
@@ -144,7 +153,7 @@ export function LayarRingkasan() {
       <PesanGalat pesan={galat ?? (dari && sampai && !rentangSah ? 'Tanggal "sampai" harus sama atau setelah tanggal "dari".' : null)} />
 
       {!hasil ? (
-        !galat && rentangSah && <p className="text-stone-600">Memuat</p>
+        !galat && rentangSah && <RangkaRingkasan />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="angka-ringkasan">
