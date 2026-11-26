@@ -33,7 +33,8 @@ export function IsianRupiah({
   );
 }
 
-export function Saklar({ label, nilai, onUbah, disabled }: { label: string; nilai: boolean; onUbah: (nilai: boolean) => void; disabled?: boolean }) {
+/** `teks` menggantikan tulisan yang tampil bila `label` (yang dibacakan pembaca layar) terlalu panjang untuk diulang di tiap baris. */
+export function Saklar({ label, teks, nilai, onUbah, disabled }: { label: string; teks?: string; nilai: boolean; onUbah: (nilai: boolean) => void; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -47,7 +48,7 @@ export function Saklar({ label, nilai, onUbah, disabled }: { label: string; nila
       <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${nilai ? 'bg-stone-900' : 'bg-stone-300'}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${nilai ? 'left-[1.375rem]' : 'left-0.5'}`} />
       </span>
-      <span>{label}</span>
+      <span>{teks ?? label}</span>
     </button>
   );
 }

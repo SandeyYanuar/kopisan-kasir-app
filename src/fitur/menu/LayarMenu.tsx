@@ -6,6 +6,8 @@ import { pesanGalat } from '../../lib/pesanGalat';
 import { useSesi } from '../../sesi/Sesi';
 import { Isian, IsianRupiah, kelasIsian, pastikan, PesanGalat, Saklar, Tombol, useAksi } from '../../ui/Formulir';
 import { Lembar } from '../../ui/Lembar';
+import { Pemutar, RangkaLayar } from '../../ui/Rangka';
+import { TabKetersediaan, type Ketersediaan } from './TabKetersediaan';
 
 type Kategori = { id: string; nama: string; urutan: number; aktif: boolean };
 type Menu = { id: string; kategori_id: string; nama: string; harga_dasar: number; urutan: number; aktif: boolean };
@@ -13,9 +15,6 @@ type Kelompok = { id: string; nama: string; wajib: boolean; pilih_banyak: boolea
 type Pilihan = { id: string; kelompok_id: string; nama: string; harga: number; urutan: number; aktif: boolean };
 type Pasangan = { menu_id: string; kelompok_id: string; urutan: number };
 type HargaSaluran = { menu_id: string; saluran_id: string; harga: number };
-type Ketersediaan = { menu_id: string; cabang_id: string; dijual: boolean; habis: boolean };
-/** Keadaan sebuah menu di satu cabang, seperti yang ditampilkan dua saklar di lembar menu. */
-type Ketersediaan3 = 'dijual' | 'habis' | 'tidak_dijual';
 
 type Data = {
   kategori: Kategori[];
@@ -29,6 +28,28 @@ type Data = {
   cabang: Cabang[];
 };
 
+const UKURAN_HALAMAN = 1000;
+
+/**
+ * Hanya baris yang menyimpang dari bawaan (tidak dijual, atau habis). Menu tanpa baris berarti dijual,
+ * jadi toko bercabang ratusan tidak perlu mengunduh satu baris per menu per cabang.
+ */
+async function muatKetersediaan(): Promise<{ data: Ketersediaan[]; error: { message: string } | null }> {
+  const hasil: Ketersediaan[] = [];
+  for (let awal = 0; ; awal += UKURAN_HALAMAN) {
+    const { data, error } = await supabase
+      .from('ketersediaan_menu')
+      .select('menu_id, cabang_id, dijual, habis')
+      .or('dijual.eq.false,habis.eq.true')
+      .order('menu_id')
+      .order('cabang_id')
+      .range(awal, awal + UKURAN_HALAMAN - 1);
+    if (error) return { data: [], error };
+    hasil.push(...((data ?? []) as Ketersediaan[]));
+    if ((data ?? []).length < UKURAN_HALAMAN) return { data: hasil, error: null };
+  }
+}
+
 async function muatData(): Promise<Data> {
   const [kategori, menu, kelompok, pilihan, pasangan, harga, ketersediaan, saluran, cabang] = await Promise.all([
     supabase.from('kategori').select('*').order('urutan').order('nama'),
@@ -37,7 +58,7 @@ async function muatData(): Promise<Data> {
     supabase.from('pilihan').select('*').order('urutan').order('nama'),
     supabase.from('menu_kelompok_pilihan').select('*').order('urutan'),
     supabase.from('harga_saluran').select('*'),
-    supabase.from('ketersediaan_menu').select('*'),
+    muatKetersediaan(),
     supabase.from('saluran').select('*').eq('jenis', 'pesan_antar').eq('aktif', true).order('urutan').order('nama'),
     supabase.from('cabang').select('*').eq('aktif', true).order('nama'),
   ]);
@@ -50,7 +71,7 @@ async function muatData(): Promise<Data> {
     pilihan: pilihan.data as Pilihan[],
     pasangan: pasangan.data as Pasangan[],
     harga: harga.data as HargaSaluran[],
-    ketersediaan: ketersediaan.data as Ketersediaan[],
+    ketersediaan: ketersediaan.data,
     saluranAntar: saluran.data as Saluran[],
     cabang: cabang.data as Cabang[],
   };
@@ -84,7 +105,8 @@ function LembarKategori({ tokoId, data, kategori, onTutup, onSimpan }: { tokoId:
         {kategori && <Saklar label="Tampil di kasir" nilai={aktif} onUbah={setAktif} />}
         <PesanGalat pesan={pesan} />
         <Tombol ragam="utama" type="submit" disabled={sibuk || nama.trim() === ''}>
-          {sibuk ? 'Menyimpan' : 'Simpan kategori'}
+          {sibuk && <Pemutar />}
+          Simpan kategori
         </Tombol>
       </form>
     </Lembar>
@@ -99,25 +121,12 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
   const [nama, setNama] = useState(menu?.nama ?? '');
   const [kategoriId, setKategoriId] = useState(menu?.kategori_id ?? kategoriAwal);
   const [harga, setHarga] = useState<number | null>(menu?.harga_dasar ?? null);
-  const [aktif, setAktif] = useState(menu?.aktif ?? true);
   const [hargaAntar, setHargaAntar] = useState<Record<string, number | null>>(() =>
     Object.fromEntries(data.saluranAntar.map((s) => [s.id, data.harga.find((h) => h.menu_id === menu?.id && h.saluran_id === s.id)?.harga ?? null])),
   );
   const [kelompokIds, setKelompokIds] = useState<string[]>(() =>
     data.pasangan.filter((p) => p.menu_id === menu?.id).sort((a, b) => a.urutan - b.urutan).map((p) => p.kelompok_id),
   );
-  // Tiap cabang berada di salah satu dari tiga keadaan. Dua saklar di layar saling meniadakan:
-  // menyalakan "Habis" mematikan "Dijual", dan sebaliknya; keduanya mati berarti tidak dijual di cabang itu.
-  const [tersedia, setTersedia] = useState<Record<string, Ketersediaan3>>(() =>
-    Object.fromEntries(
-      data.cabang.map((c) => {
-        const ada = data.ketersediaan.find((k) => k.menu_id === menu?.id && k.cabang_id === c.id);
-        const keadaan: Ketersediaan3 = ada && !ada.dijual ? 'tidak_dijual' : ada?.habis ? 'habis' : 'dijual';
-        return [c.id, keadaan];
-      }),
-    ),
-  );
-  const aturTersedia = (cabangId: string, keadaan: Ketersediaan3) => setTersedia((lama) => ({ ...lama, [cabangId]: keadaan }));
   const { sibuk, pesan, jalankan } = useAksi();
 
   const simpan = async (kejadian: FormEvent) => {
@@ -125,7 +134,7 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
     if (harga === null) return;
     const berhasil = await jalankan(async () => {
       let id = menu?.id;
-      const isi = { nama: nama.trim(), kategori_id: kategoriId, harga_dasar: harga, aktif };
+      const isi = { nama: nama.trim(), kategori_id: kategoriId, harga_dasar: harga };
       if (id) {
         pastikan(await supabase.from('menu').update(isi).eq('id', id));
       } else {
@@ -141,31 +150,19 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
         else pastikan(await supabase.from('harga_saluran').upsert({ toko_id: tokoId, menu_id: id, saluran_id: saluran.id, harga: nilai }));
       }
 
-      pastikan(await supabase.from('menu_kelompok_pilihan').delete().eq('menu_id', id));
+      // Hanya yang benar-benar dilepas yang dihapus, supaya log tidak mencatat pasang-lepas setiap kali menyimpan.
+      const dilepas = data.pasangan.filter((p) => p.menu_id === id && !kelompokIds.includes(p.kelompok_id)).map((p) => p.kelompok_id);
+      if (dilepas.length > 0) {
+        pastikan(await supabase.from('menu_kelompok_pilihan').delete().eq('menu_id', id).in('kelompok_id', dilepas));
+      }
       if (kelompokIds.length > 0) {
         pastikan(
           await supabase
             .from('menu_kelompok_pilihan')
-            .insert(kelompokIds.map((kelompok_id, urutan) => ({ toko_id: tokoId, menu_id: id, kelompok_id, urutan }))),
+            .upsert(kelompokIds.map((kelompok_id, urutan) => ({ toko_id: tokoId, menu_id: id, kelompok_id, urutan }))),
         );
       }
 
-      if (data.cabang.length > 0) {
-        pastikan(
-          await supabase
-            .from('ketersediaan_menu')
-            .upsert(
-              data.cabang.map((c) => ({
-                toko_id: tokoId,
-                menu_id: id,
-                cabang_id: c.id,
-                // "Habis" tetap tampil di kasir sebagai menu abu-abu; "tidak dijual" tidak tampil sama sekali.
-                dijual: tersedia[c.id] !== 'tidak_dijual',
-                habis: tersedia[c.id] === 'habis',
-              })),
-            ),
-        );
-      }
       await onSimpan();
     });
     if (berhasil) onTutup();
@@ -230,40 +227,16 @@ function LembarMenu({ tokoId, data, menu, kategoriAwal, onTutup, onSimpan }: { t
           )}
         </fieldset>
 
-        {menu && <Saklar label="Tampil di kasir" nilai={aktif} onUbah={setAktif} />}
-
-        <fieldset disabled={!aktif} className={aktif ? '' : 'opacity-50'}>
-          <legend className="text-base font-semibold">Ketersediaan per cabang</legend>
-          <p className="text-sm text-stone-600">
-            {aktif
-              ? 'Dijual: bisa dipesan. Habis: tampil abu-abu di kasir dan tidak bisa dipesan. Keduanya mati: tidak tampil di cabang itu.'
-              : 'Menu ini disembunyikan dari kasir di semua cabang, jadi ketersediaannya tidak berlaku.'}
-          </p>
-          <ul className="mt-2 flex flex-col divide-y divide-stone-200">
-            {data.cabang.map((cabang) => (
-              <li key={cabang.id} className="flex flex-wrap items-center justify-between gap-x-6 py-1">
-                <span className="text-base font-medium">{cabang.nama}</span>
-                <span className="flex flex-wrap gap-x-6">
-                  <Saklar
-                    label={`Dijual di ${cabang.nama}`}
-                    nilai={tersedia[cabang.id] === 'dijual'}
-                    disabled={!aktif}
-                    onUbah={(nyala) => aturTersedia(cabang.id, nyala ? 'dijual' : 'tidak_dijual')}
-                  />
-                  <Saklar
-                    label={`Habis di ${cabang.nama}`}
-                    nilai={tersedia[cabang.id] === 'habis'}
-                    disabled={!aktif}
-                    onUbah={(nyala) => aturTersedia(cabang.id, nyala ? 'habis' : 'dijual')}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
+        <p className="text-sm text-stone-600">
+          {menu
+            ? 'Cabang yang menjual menu ini diatur di tab Ketersediaan.'
+            : 'Menu baru langsung dijual di semua cabang. Untuk membatasinya, buka tab Ketersediaan setelah menyimpan.'}{' '}
+          Setiap perubahan menu tercatat di log atas nama Anda.
+        </p>
         <PesanGalat pesan={pesan} />
         <Tombol ragam="utama" type="submit" disabled={sibuk || nama.trim() === '' || harga === null}>
-          {sibuk ? 'Menyimpan' : 'Simpan menu'}
+          {sibuk && <Pemutar />}
+          Simpan menu
         </Tombol>
       </form>
     </Lembar>
@@ -358,7 +331,8 @@ function LembarKelompok({ tokoId, data, kelompok, onTutup, onSimpan }: { tokoId:
         <PesanGalat pesan={pesan} />
         <div className="flex flex-wrap gap-2">
           <Tombol ragam="utama" type="submit" className="flex-1" disabled={sibuk || nama.trim() === '' || terisi.length === 0}>
-            {sibuk ? 'Menyimpan' : 'Simpan kelompok'}
+            {sibuk && <Pemutar />}
+            Simpan kelompok
           </Tombol>
           {kelompok && (
             <Tombol ragam="bahaya" disabled={sibuk} onClick={() => void hapus()}>
@@ -381,12 +355,14 @@ type Dibuka =
   | { jenis: 'kelompok'; kelompok: Kelompok | null };
 
 /** Layar pemilik toko untuk mengatur kategori, menu, harga per saluran, pilihan, dan ketersediaan per cabang. */
+type Tab = 'menu' | 'pilihan' | 'ketersediaan';
+
 export function LayarMenu() {
-  const { keadaan } = useSesi();
+  const { keadaan, bolehPemilik } = useSesi();
   const tokoId = 'toko' in keadaan ? keadaan.toko.id : null;
   const [data, setData] = useState<Data | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
-  const [tab, setTab] = useState<'menu' | 'pilihan'>('menu');
+  const [tab, setTab] = useState<Tab>('menu');
   const [kategoriId, setKategoriId] = useState<string | null>(null);
   const [dibuka, setDibuka] = useState<Dibuka | null>(null);
 
@@ -404,13 +380,22 @@ export function LayarMenu() {
   }, [muat]);
 
   if (!tokoId) return null;
-  if (!data) return <div className="p-6">{galat ? <PesanGalat pesan={galat} /> : <p className="text-stone-600">Memuat menu</p>}</div>;
+  if (!data) {
+    return galat ? (
+      <div className="p-6">
+        <PesanGalat pesan={galat} />
+      </div>
+    ) : (
+      <RangkaLayar />
+    );
+  }
 
   const kategoriAktif = data.kategori.find((k) => k.id === kategoriId) ?? data.kategori[0] ?? null;
   const menuTampil = data.menu.filter((m) => m.kategori_id === kategoriAktif?.id);
+  const cabangAktif = new Set(data.cabang.map((c) => c.id));
   const tutup = () => setDibuka(null);
 
-  const tombolTab = (nilai: 'menu' | 'pilihan', label: string) => (
+  const tombolTab = (nilai: Tab, label: string) => (
     <button
       type="button"
       role="tab"
@@ -429,6 +414,7 @@ export function LayarMenu() {
         <div role="tablist" aria-label="Bagian menu" className="flex gap-1 rounded-xl bg-stone-200 p-1">
           {tombolTab('menu', 'Daftar menu')}
           {tombolTab('pilihan', 'Pilihan')}
+          {tombolTab('ketersediaan', 'Ketersediaan')}
         </div>
       </div>
       <PesanGalat pesan={galat} />
@@ -470,20 +456,29 @@ export function LayarMenu() {
               </div>
               <ul className="flex flex-col gap-2" aria-label="Daftar menu">
                 {menuTampil.map((menu) => {
-                  const habisDi = data.ketersediaan.filter((k) => k.menu_id === menu.id && k.dijual && k.habis).length;
+                  const diCabangAktif = data.ketersediaan.filter((k) => k.menu_id === menu.id && cabangAktif.has(k.cabang_id));
+                  const habisDi = diCabangAktif.filter((k) => k.dijual && k.habis).length;
+                  const tidakDijualDi = diCabangAktif.filter((k) => !k.dijual).length;
+                  // Tidak tampil di kasir mana pun: disembunyikan, atau dimatikan di setiap cabang.
+                  const belumDijual = !menu.aktif || (cabangAktif.size > 0 && tidakDijualDi === cabangAktif.size);
                   const khusus = data.harga.filter((h) => h.menu_id === menu.id).length;
                   return (
                     <li key={menu.id}>
                       <button
                         type="button"
-                        className={`flex w-full items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:bg-stone-200 ${menu.aktif ? '' : 'opacity-60'}`}
+                        className={`flex w-full items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:bg-stone-200`}
                         onClick={() => setDibuka({ jenis: 'menu', menu })}
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-lg font-semibold">{menu.nama}</span>
+                          <span className="flex items-center gap-2">
+                            <span className={`truncate text-lg font-semibold ${belumDijual ? 'text-stone-500' : ''}`}>{menu.nama}</span>
+                            {belumDijual && (
+                              <span className="shrink-0 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Belum dijual</span>
+                            )}
+                          </span>
                           <span className="block text-sm text-stone-600">
                             {[
-                              menu.aktif ? null : 'Disembunyikan',
+                              !belumDijual && tidakDijualDi > 0 ? `Tidak dijual di ${tidakDijualDi} cabang` : null,
                               khusus > 0 ? `${khusus} harga pesan-antar` : null,
                               habisDi > 0 ? `Habis di ${habisDi} cabang` : null,
                               data.pasangan.filter((p) => p.menu_id === menu.id).length > 0
@@ -506,6 +501,10 @@ export function LayarMenu() {
             </>
           )}
         </>
+      )}
+
+      {tab === 'ketersediaan' && (
+        <TabKetersediaan pemilik={bolehPemilik} tokoId={tokoId} kategori={data.kategori} menu={data.menu} cabang={data.cabang} ketersediaan={data.ketersediaan} onBerubah={muat} />
       )}
 
       {tab === 'pilihan' && (
