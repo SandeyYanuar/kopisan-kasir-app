@@ -4,6 +4,7 @@ import type { Cabang, Perangkat } from '../../data/jenis';
 import { pesanGalat } from '../../lib/pesanGalat';
 import { Isian, kelasIsian, pastikan, PesanGalat, Saklar, Tombol, useAksi } from '../../ui/Formulir';
 import { Lembar } from '../../ui/Lembar';
+import { Pemutar, RangkaBaris } from '../../ui/Rangka';
 
 type Kode = { perangkatId: string; kode: string; sampai: number };
 
@@ -75,7 +76,11 @@ export function BagianTablet({ tokoId, cabang }: { tokoId: string; cabang: Caban
         <PesanGalat pesan={galat ?? (menambah ? null : pesan)} />
       </div>
       {perangkat === null ? (
-        !galat && <p className="mt-4 text-stone-600">Memuat</p>
+        !galat && (
+          <ul className="mt-4 flex flex-col gap-3" role="status" aria-label="Memuat">
+            <RangkaBaris jumlah={2} className="rounded-xl border border-stone-200 p-4" />
+          </ul>
+        )
       ) : perangkat.length === 0 ? (
         <p className="mt-4 text-stone-600">Belum ada tablet.</p>
       ) : (
@@ -125,7 +130,8 @@ export function BagianTablet({ tokoId, cabang }: { tokoId: string; cabang: Caban
             </label>
             <PesanGalat pesan={pesan} />
             <Tombol ragam="utama" type="submit" disabled={sibuk || nama.trim() === ''}>
-              {sibuk ? 'Menyimpan' : 'Simpan tablet'}
+              {sibuk && <Pemutar />}
+              Simpan tablet
             </Tombol>
           </form>
         </Lembar>

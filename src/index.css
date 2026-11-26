@@ -199,3 +199,48 @@ select {
   background-size: 1.125rem;
   padding-right: 2.75rem;
 }
+
+/*
+ * Rangka pemuatan: balok berdenyut pengganti tulisan "Memuat". Warnanya turunan cokelat palet,
+ * cukup terlihat di atas panel kaca maupun kartu putih; ragam terang untuk permukaan gelap.
+ */
+.rangka {
+  border-radius: 0.5rem;
+  background: rgb(74 44 29 / 0.14);
+  animation: rangka-denyut 1.4s ease-in-out infinite;
+}
+.rangka-terang {
+  background: rgb(255 255 255 / 0.28);
+}
+@keyframes rangka-denyut {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Putaran di dalam tombol yang sedang bekerja; ukurannya mengikuti tulisan tombol. */
+.pemutar {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.125em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: pemutar-putar 0.7s linear infinite;
+}
+@keyframes pemutar-putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rangka {
+    animation: none;
+  }
+  .pemutar {
+    animation-duration: 2s;
+  }
+}

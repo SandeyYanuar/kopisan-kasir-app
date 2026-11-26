@@ -7,6 +7,7 @@ import { kembalian, nominalCepat } from '../../lib/uang';
 import { mintaPembayaran } from '../../perangkat/pembayaran';
 import { Lembar } from '../../ui/Lembar';
 import type { KeranjangTampil } from './keranjang';
+import { Pemutar } from '../../ui/Rangka';
 
 type Properti = {
   token: string;
@@ -138,7 +139,8 @@ export function LayarBayar({ token, keranjang, saluran, caraBayar, onBatal, onLu
                 <input className={isian} value={nomorLayanan} maxLength={60} onChange={(k) => setNomorLayanan(k.target.value)} />
               </label>
               <button type="button" className={tombolUtama} disabled={sibuk} onClick={() => void kirim()}>
-                {sibuk ? 'Menyimpan' : 'Catat pesanan'}
+                {sibuk && <Pemutar />}
+                Catat pesanan
               </button>
             </div>
           )}
@@ -184,7 +186,8 @@ export function LayarBayar({ token, keranjang, saluran, caraBayar, onBatal, onLu
                 </button>
               </div>
               <button type="button" className={tombolUtama} disabled={sibuk || sisa === null} onClick={() => void kirim()}>
-                {sibuk ? 'Menyimpan' : 'Terima pembayaran'}
+                {sibuk && <Pemutar />}
+                Terima pembayaran
               </button>
             </div>
           )}
@@ -200,7 +203,8 @@ export function LayarBayar({ token, keranjang, saluran, caraBayar, onBatal, onLu
                 <input className={isian} value={referensi} maxLength={60} onChange={(k) => setReferensi(k.target.value)} />
               </label>
               <button type="button" className={tombolUtama} disabled={sibuk} onClick={() => void kirim()}>
-                {sibuk ? 'Menyimpan' : 'Pembayaran berhasil'}
+                {sibuk && <Pemutar />}
+                Pembayaran berhasil
               </button>
             </div>
           )}

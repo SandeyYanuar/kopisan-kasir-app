@@ -6,6 +6,7 @@ import { useSesi } from '../../sesi/Sesi';
 import { Bagian, Isian, kelasIsian, pastikan, PesanGalat, Saklar, Tombol, useAksi } from '../../ui/Formulir';
 import { Lembar } from '../../ui/Lembar';
 import { BagianTablet } from './BagianTablet';
+import { Pemutar, RangkaBaris } from '../../ui/Rangka';
 
 const barisDaftar = 'flex w-full items-center justify-between gap-4 rounded-xl border border-stone-200 px-4 py-3 text-left active:bg-stone-100';
 
@@ -111,7 +112,8 @@ function BagianToko({ toko }: { toko: Toko }) {
         <PesanGalat pesan={pesan ?? (!pajakSah ? 'Pajak harus angka antara 0 dan 100.' : !warnaSah ? 'Warna harus berbentuk #rrggbb, misalnya #225577.' : null)} />
         <div className="flex items-center gap-4">
           <Tombol ragam="utama" type="submit" disabled={sibuk || !pajakSah || !warnaSah || nama.trim() === ''}>
-            {sibuk ? 'Menyimpan' : 'Simpan pengaturan toko'}
+            {sibuk && <Pemutar />}
+            Simpan pengaturan toko
           </Tombol>
           {tersimpan && (
             <span role="status" className="text-sm font-medium text-green-800">
@@ -182,7 +184,8 @@ function LembarCabang({ tokoId, cabang, onTutup, onSimpan }: { tokoId: string; c
         )}
         <PesanGalat pesan={pesan} />
         <Tombol ragam="utama" type="submit" disabled={sibuk || nama.trim() === ''}>
-          {sibuk ? 'Menyimpan' : 'Simpan cabang'}
+          {sibuk && <Pemutar />}
+          Simpan cabang
         </Tombol>
       </form>
     </Lembar>
@@ -240,6 +243,7 @@ function BagianDaftar({ tokoId, tabel, judul, keterangan, jenisTetap, jenisBaru,
     <Bagian judul={judul} keterangan={keterangan} aksi={<Tombol onClick={() => buka('baru')}>{labelTambah}</Tombol>}>
       <PesanGalat pesan={galat} />
       <ul className="flex flex-col gap-2" aria-label={`Daftar ${judul.toLowerCase()}`}>
+        {baris === null && !galat && <RangkaBaris jumlah={2} className="rounded-xl border border-stone-200 px-4 py-3" />}
         {(baris ?? []).map((satu) => (
           <li key={satu.id}>
             <button type="button" className={`${barisDaftar} ${satu.aktif ? '' : 'opacity-60'}`} onClick={() => buka(satu)}>
@@ -258,7 +262,8 @@ function BagianDaftar({ tokoId, tabel, judul, keterangan, jenisTetap, jenisBaru,
             {tetap && <p className="text-sm text-stone-600">Yang ini selalu aktif dan tidak dapat dimatikan; namanya boleh diganti.</p>}
             <PesanGalat pesan={pesan} />
             <Tombol ragam="utama" type="submit" disabled={sibuk || nama.trim() === ''}>
-              {sibuk ? 'Menyimpan' : 'Simpan'}
+              {sibuk && <Pemutar />}
+              Simpan
             </Tombol>
           </form>
         </Lembar>
@@ -333,7 +338,8 @@ function LembarPengguna({ tokoId, pengguna, cabang, onTutup, onSimpan }: { tokoI
         />
         <PesanGalat pesan={pesan ?? (pin !== '' && !pinSah ? 'PIN harus 4 sampai 6 angka.' : null)} />
         <Tombol ragam="utama" type="submit" disabled={sibuk || !pinSah || (!pemilik && (nama.trim() === '' || cabangId === ''))}>
-          {sibuk ? 'Menyimpan' : 'Simpan'}
+          {sibuk && <Pemutar />}
+          Simpan
         </Tombol>
       </form>
     </Lembar>
@@ -402,7 +408,8 @@ function BagianAkun() {
         />
         <div className="flex items-center gap-4">
           <Tombol ragam="utama" type="submit" disabled={sibuk || !siap}>
-            {sibuk ? 'Menyimpan' : 'Ganti kata sandi'}
+            {sibuk && <Pemutar />}
+            Ganti kata sandi
           </Tombol>
           {tersimpan && (
             <span role="status" className="text-sm font-medium text-green-800">
@@ -442,6 +449,7 @@ export function LayarPengaturan() {
       <Bagian judul="Cabang" aksi={<Tombol onClick={() => setCabangDibuka('baru')}>Tambah cabang</Tombol>}>
         <PesanGalat pesan={cabang.galat} />
         <ul className="flex flex-col gap-2" aria-label="Daftar cabang">
+          {cabang.baris === null && !cabang.galat && <RangkaBaris jumlah={2} className="rounded-xl border border-stone-200 px-4 py-3" />}
           {(cabang.baris ?? []).map((satu) => (
             <li key={satu.id}>
               <button type="button" className={`${barisDaftar} ${satu.aktif ? '' : 'opacity-60'}`} onClick={() => setCabangDibuka(satu)}>
@@ -490,6 +498,7 @@ export function LayarPengaturan() {
       >
         <PesanGalat pesan={pengguna.galat} />
         <ul className="flex flex-col gap-2" aria-label="Daftar pengguna">
+          {pengguna.baris === null && !pengguna.galat && <RangkaBaris jumlah={2} className="rounded-xl border border-stone-200 px-4 py-3" />}
           {(pengguna.baris ?? []).map((satu) => (
             <li key={satu.id}>
               <button type="button" className={`${barisDaftar} ${satu.aktif ? '' : 'opacity-60'}`} onClick={() => setPenggunaDibuka(satu)}>

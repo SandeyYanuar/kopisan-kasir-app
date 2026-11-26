@@ -9,6 +9,7 @@ import { hargaMenu, hitungKeranjang, tambahBaris, ubahJumlah, type BarisKeranjan
 import { LayarBayar } from './LayarBayar';
 import { LayarSelesai } from './LayarSelesai';
 import { LembarPilihan } from './LembarPilihan';
+import { RangkaKasir } from '../../ui/Rangka';
 
 export function LayarKasir() {
   const { keadaan, sesiKasir } = useSesi();
@@ -67,7 +68,7 @@ export function LayarKasir() {
       </div>
     );
   }
-  if (!katalog || !saluran || !hitungan) return <p className="kaca w-fit p-6 text-stone-600">Memuat menu</p>;
+  if (!katalog || !saluran || !hitungan) return <RangkaKasir />;
 
   if (selesai) {
     return (

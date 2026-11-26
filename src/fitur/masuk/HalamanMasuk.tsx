@@ -4,6 +4,7 @@ import { pesanGalat } from '../../lib/pesanGalat';
 import { useSesi } from '../../sesi/Sesi';
 import { Maskot } from './Maskot';
 import './masuk.css';
+import { Pemutar } from '../../ui/Rangka';
 
 type Cara = 'tablet' | 'pemilik';
 type Tahap = 'awal' | 'masuk' | 'jemput' | 'pegang' | 'siap' | 'tarik' | 'sandar';
@@ -218,7 +219,8 @@ export function HalamanMasuk() {
                 className="h-14 w-full rounded-xl bg-utama text-lg font-semibold text-utama-teks shadow-sm active:scale-[0.98] disabled:opacity-50"
                 disabled={sibuk}
               >
-                {sibuk ? 'Memeriksa' : cara === 'tablet' ? 'Daftarkan tablet ini' : 'Masuk'}
+                {sibuk && <Pemutar />}
+                {cara === 'tablet' ? 'Daftarkan tablet ini' : 'Masuk'}
               </button>
             </form>
           </div>

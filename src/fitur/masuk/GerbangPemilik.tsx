@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useSesi } from '../../sesi/Sesi';
 import { PapanPin } from '../../ui/PapanPin';
+import { RangkaLayar } from '../../ui/Rangka';
 
 /**
  * Menjaga layar pemilik toko di tablet cabang: meminta PIN pemilik saat dibuka,
@@ -21,7 +22,7 @@ export function GerbangPemilik() {
   // tidak ikut disembunyikan, sehingga wewenang yang baru dibuka tidak terkunci lagi.
   if (bolehPemilik) {
     return (
-      <Suspense fallback={<p className="kaca w-fit p-6 text-stone-600">Memuat</p>}>
+      <Suspense fallback={<RangkaLayar />}>
         <Outlet />
       </Suspense>
     );

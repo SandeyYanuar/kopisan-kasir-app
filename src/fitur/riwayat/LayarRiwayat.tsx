@@ -10,6 +10,7 @@ import { Lembar } from '../../ui/Lembar';
 import { PapanPin } from '../../ui/PapanPin';
 import { useHariUsaha, usePesanan } from '../pesanan/usePesanan';
 import { Struk } from './Struk';
+import { Pemutar, Rangka, RangkaBaris } from '../../ui/Rangka';
 
 const NAMA_STATUS: Record<StatusPesanan, string> = {
   sedang_dibuat: 'Sedang dibuat',
@@ -168,7 +169,8 @@ function LembarPesanan({ toko, cabang, pesanan, hariIni, onTutup, onBerubah }: P
                   className="min-h-14 flex-1 rounded-xl bg-red-700 px-5 text-base font-semibold text-white disabled:opacity-50"
                   disabled={sibuk || alasan.trim().length === 0}
                 >
-                  {sibuk ? 'Membatalkan' : 'Ya, batalkan pesanan ini'}
+                  {sibuk && <Pemutar />}
+                  Ya, batalkan pesanan ini
                 </button>
                 <button
                   type="button"
@@ -243,10 +245,14 @@ export function LayarRiwayat() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
           <h1 className="text-2xl font-semibold">Riwayat</h1>
-          <p className="text-sm text-stone-600" data-testid="ringkas-riwayat">
-            {pesanan === null ? 'Memuat' : `${sah.length} pesanan · ${formatRupiah(sah.reduce((jumlah, p) => jumlah + p.total, 0))}`}
-            {pesanan && pesanan.length > sah.length ? ` · ${pesanan.length - sah.length} dibatalkan` : ''}
-          </p>
+          {pesanan === null ? (
+            <Rangka className="mt-1 h-5 w-44" />
+          ) : (
+            <p className="text-sm text-stone-600" data-testid="ringkas-riwayat">
+              {`${sah.length} pesanan · ${formatRupiah(sah.reduce((jumlah, p) => jumlah + p.total, 0))}`}
+              {pesanan.length > sah.length ? ` · ${pesanan.length - sah.length} dibatalkan` : ''}
+            </p>
+          )}
         </div>
         {!diTablet && (
           <>
@@ -293,6 +299,7 @@ export function LayarRiwayat() {
         <p className="mt-6 text-stone-600">{cari ? 'Tidak ada pesanan dengan nomor itu.' : 'Belum ada pesanan pada hari ini.'}</p>
       ) : (
         <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-auto" aria-label="Daftar pesanan">
+          {pesanan === null && !galat && <RangkaBaris jumlah={6} />}
           {tampil.map((satu) => (
             <li key={satu.id}>
               <button

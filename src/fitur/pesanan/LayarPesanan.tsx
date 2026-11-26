@@ -5,6 +5,7 @@ import { nomorTampil } from '../../lib/format';
 import { pesanGalat } from '../../lib/pesanGalat';
 import { useSesi } from '../../sesi/Sesi';
 import { useHariUsaha, usePesanan } from './usePesanan';
+import { RangkaPesanan } from '../../ui/Rangka';
 
 type StatusAktif = Exclude<StatusPesanan, 'dibatalkan'>;
 type Urungan = { pesanan: Pesanan; kembaliKe: StatusAktif };
@@ -140,7 +141,7 @@ export function LayarPesanan() {
         </p>
       )}
       {pesanan === null && !galat ? (
-        <p className="kaca kaca-rapat m-4 w-fit px-4 py-2 text-stone-600">Memuat pesanan</p>
+        <RangkaPesanan />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 divide-stone-200 md:grid-cols-2 md:divide-x">
           {kolom('Sedang dibuat', dibuat, 'Tidak ada pesanan yang sedang dibuat.', 'Jadi', 'siap_diambil')}

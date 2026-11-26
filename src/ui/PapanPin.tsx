@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { HasilBukaSesi } from '../data/jenis';
 import { pesanGalat } from '../lib/pesanGalat';
+import { Pemutar } from './Rangka';
 
 type Properti = {
   judul: string;
@@ -104,7 +105,8 @@ export function PapanPin({ judul, keterangan, onKirim, onBatal, labelBatal = 'Ke
           disabled={sibuk || pin.length < PANJANG_MIN}
           onClick={() => void kirim()}
         >
-          {sibuk ? 'Memeriksa' : 'Masuk'}
+          {sibuk && <Pemutar />}
+          Masuk
         </button>
       </div>
 
