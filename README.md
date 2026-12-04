@@ -1,5 +1,7 @@
 # KopiSan — Aplikasi Kasir Coffee Shop
 
+**Demo: [kopisan.vercel.app](https://kopisan.vercel.app)** (butuh akun toko untuk masuk)
+
 Aplikasi kasir (point of sale) berbasis web untuk kedai kopi, dirancang untuk dipakai di tablet. Kasir masuk dengan PIN, menyusun pesanan, menerima pembayaran, dan mencetak struk; pemilik toko mengelola menu dan melihat ringkasan penjualan.
 
 ## Fitur
