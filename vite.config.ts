@@ -22,7 +22,7 @@ export default defineConfig({
     }),
   ],
   // Hanya halaman aplikasi yang dipindai. Tanpa ini Vite ikut memindai halaman lain di folder proyek
-  // (halaman promosi di situs/, hasil build Vercel), gagal, lalu memuat ulang halaman di tengah pemakaian.
+  // (hasil build Vercel), gagal, lalu memuat ulang halaman di tengah pemakaian.
   optimizeDeps: { entries: ['index.html'] },
   build: {
     rolldownOptions: {

@@ -59,8 +59,11 @@ src/lib/        perhitungan murni: uang, pajak, hari usaha, format
 src/perangkat/  sambungan perangkat: pembayaran (EDC) dan pencetak
 supabase/       migrasi skema, aturan akses, fungsi server, dan data contoh
 tests/          uji basis data dan uji browser
-situs/          halaman promosi KopiSan
 ```
+
+## Halaman promosi
+
+Halaman promosi KopiSan ada di repo terpisah: [kopisan_web_promo](https://github.com/SandeyYanuar/kopisan_web_promo).
 
 ## Status
 
