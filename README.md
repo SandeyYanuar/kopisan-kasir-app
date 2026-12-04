@@ -4,6 +4,12 @@
 
 Aplikasi kasir (point of sale) berbasis web untuk kedai kopi, dirancang untuk dipakai di tablet. Kasir masuk dengan PIN, menyusun pesanan, menerima pembayaran, dan mencetak struk; pemilik toko mengelola menu dan melihat ringkasan penjualan.
 
+## Tangkapan layar
+
+| Halaman masuk | Ringkasan penjualan | Kelola menu |
+|---|---|---|
+| ![Halaman masuk dengan animasi barista](screenshots/masuk.jpg) | ![Ringkasan penjualan per saluran dan cara bayar](screenshots/ringkasan.jpg) | ![Daftar menu per kategori](screenshots/menu.jpg) |
+
 ## Fitur
 
 **Kasir**
