@@ -9,8 +9,13 @@ import { Pemutar, RangkaBaris } from '../../ui/Rangka';
 
 type Meja = { id: string; cabang_id: string; nama: string; jenis: 'meja' | 'ambil_sendiri'; kode: string; aktif: boolean; urutan: number };
 
-/** Alamat yang dibuka HP pelanggan saat memindai QR meja. */
-export const alamatPesan = (kode: string): string => `${window.location.origin}/pesan/${kode}`;
+/**
+ * Alamat yang dibuka HP pelanggan saat memindai QR meja. Bawaannya alamat tempat layar ini dibuka;
+ * VITE_ALAMAT_APLIKASI menggantinya, supaya QR yang dicetak dari komputer pengembang (localhost)
+ * tetap menunjuk ke alamat aplikasi yang bisa dibuka pelanggan.
+ */
+const ALAMAT_APLIKASI = (import.meta.env.VITE_ALAMAT_APLIKASI ?? '').trim().replace(/\/+$/, '') || window.location.origin;
+export const alamatPesan = (kode: string): string => `${ALAMAT_APLIKASI}/pesan/${kode}`;
 
 const gambarQr = (kode: string): Promise<string> =>
   QRCode.toDataURL(alamatPesan(kode), { width: 640, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#2b1a10', light: '#ffffff' } });
