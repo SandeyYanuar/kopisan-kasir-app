@@ -136,19 +136,55 @@
 }
 .maskot .sisi,
 .maskot .depan {
-  transform-origin: 50% 100%;
-  transition: opacity 0.18s linear, transform 0.36s ease-out;
+  /*
+   * Berbalik tanpa memipihkan gambar. Tampak samping memudar, dan tampak depan muncul dalam posisi
+   * masih menoleh ke arah formulir lalu berputar menghadap depan: wajah bergeser di permukaan
+   * kepala, celemek bergeser di permukaan badan, dan telinga yang jauh muncul dari balik kepala.
+   * Lebar badan hampir tidak berubah, jadi ia terlihat bervolume, bukan seperti kertas yang dibalik.
+   */
+  transition: opacity 0.16s linear;
 }
-.masuk:not([data-tahap='sandar']) .maskot .depan {
-  opacity: 0;
-  transform: scaleX(0.25);
-}
+.masuk:not([data-tahap='sandar']) .maskot .depan,
 .masuk[data-tahap='sandar'] .maskot .sisi {
   opacity: 0;
-  transform: scaleX(0.25);
 }
-.masuk[data-tahap='sandar'] .maskot .depan {
-  transition-delay: 0.12s;
+
+/* Posisi "masih menoleh ke kanan": dari sinilah tampak depan berputar ke depan saat tahap sandar. */
+.maskot .depan .wajah {
+  transform-origin: 400px 230px;
+}
+.maskot .depan .celemek {
+  transform-origin: 400px 560px;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .wajah {
+  translate: 46px 2px;
+  scale: 0.8 1;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .celemek {
+  translate: 30px 0;
+  scale: 0.84 1;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .telinga-kanan {
+  translate: -26px 0;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .telinga-kiri {
+  translate: 14px 0;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .lengan-kanan {
+  translate: -30px 0;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .lengan-kiri {
+  translate: 22px 0;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .kaki-kanan {
+  translate: -18px 0;
+}
+.masuk:not([data-tahap='sandar']) .maskot .depan .kaki-kiri {
+  translate: 14px 0;
+}
+.masuk[data-tahap='sandar'] .maskot .depan .bagian {
+  /* Putaran badan: cepat di awal, mendarat pelan. Lengan dan kaki menyusul ke pose bersandar. */
+  transition: translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), scale 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), rotate 0.5s ease-out 0.12s;
 }
 
 .maskot .bagian {
